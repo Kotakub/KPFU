@@ -1,0 +1,137 @@
+html {
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+body {
+    width: 1000px;
+    height: 1000px;
+    background-color: white;
+}
+
+*::before,
+*::after {
+    box-sizing: inherit;
+    margin: 0;
+    padding: 0;
+}
+
+/* body {}   */
+
+.main_page {
+    align-items: center;
+    height: 812px;
+    width: 375px;
+    background-color: rgb(177, 252, 103);
+    display: flex;
+    flex-direction: column;
+    border-color: black;
+    border-radius: 20px;
+    overflow: scroll;
+}
+
+::-webkit-scrollbar {
+    display: none;
+}
+
+.date_choose {
+    display: flex;
+    flex-direction: row;
+    padding: 12px;
+
+}
+
+.date_circle {
+    height: 40px;
+    width: 40px;
+    border-radius: 20px;
+    background-color: rgb(80, 204, 100);
+    border-color: rgb(9, 138, 38);
+    margin-left: 3px;
+    margin-right: 3px;
+    color: rgb(9, 138, 38);
+    font-weight: bold;
+}
+
+.lessons_blocks {
+    display: flex;
+    flex-direction: column;
+
+}
+
+.block_lesson {
+    width: 282px;
+    height: 70px;
+    border-radius: 100px;
+    background-color: rgb(115, 199, 75, 36%);
+    margin: 6px;
+    border: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+.popup {
+    display: none;
+    align-items: center;
+    position: fixed;
+    width: 331px;
+    height: 720px;
+    top: 9%;
+    border-radius: 20px;
+    background-color: rgb(146, 217, 76);
+    z-index: 1;
+
+}
+
+.popup-content {
+    display: flex;
+    height: 700px;
+    width: 311px;
+    top: 10px;
+    left: 10px;
+    align-items: center;
+    flex-direction: column;
+}
+
+.close {
+    color: #aaaaaa;
+    float: right;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.close:hover,
+.close:focus {
+    color: black;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.Repeat {
+    margin-left: 10px;
+    height: 17px;
+    width: 17px;
+    border-radius: 17px;
+    background-color: rgb(154, 232, 93);
+}
+
+.block_Save {
+    align-items: center;
+    position: relative;
+    width: 282px;
+    height: 70px;
+    border-radius: 100px;
+    background-color: rgb(72, 138, 41, 0.36);
+    /* border: none; */
+    bottom: -40%;
+    left: 3%;
+}

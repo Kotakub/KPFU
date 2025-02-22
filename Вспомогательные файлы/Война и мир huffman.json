@@ -1,0 +1,1456 @@
+{
+    "symbol": null,
+    "amount": 2602616,
+    "left": {
+        "symbol": null,
+        "amount": 1048652,
+        "left": {
+            "symbol": null,
+            "amount": 475256,
+            "left": {
+                "symbol": null,
+                "amount": 229120,
+                "left": {
+                    "symbol": "\u0442",
+                    "amount": 112320,
+                    "left": null,
+                    "right": null
+                },
+                "right": {
+                    "symbol": null,
+                    "amount": 116800,
+                    "left": {
+                        "symbol": "\u0443",
+                        "amount": 57760,
+                        "left": null,
+                        "right": null
+                    },
+                    "right": {
+                        "symbol": ",",
+                        "amount": 59040,
+                        "left": null,
+                        "right": null
+                    }
+                }
+            },
+            "right": {
+                "symbol": null,
+                "amount": 246136,
+                "left": {
+                    "symbol": null,
+                    "amount": 119284,
+                    "left": {
+                        "symbol": "\u0434",
+                        "amount": 59452,
+                        "left": null,
+                        "right": null
+                    },
+                    "right": {
+                        "symbol": null,
+                        "amount": 59832,
+                        "left": {
+                            "symbol": null,
+                            "amount": 28228,
+                            "left": {
+                                "symbol": null,
+                                "amount": 13516,
+                                "left": {
+                                    "symbol": "e",
+                                    "amount": 6680,
+                                    "left": null,
+                                    "right": null
+                                },
+                                "right": {
+                                    "symbol": null,
+                                    "amount": 6836,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 3376,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 1664,
+                                            "left": {
+                                                "symbol": "\u042d",
+                                                "amount": 832,
+                                                "left": null,
+                                                "right": null
+                                            },
+                                            "right": {
+                                                "symbol": "h",
+                                                "amount": 832,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": "\u0422",
+                                            "amount": 1712,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": "n",
+                                        "amount": 3460,
+                                        "left": null,
+                                        "right": null
+                                    }
+                                }
+                            },
+                            "right": {
+                                "symbol": null,
+                                "amount": 14712,
+                                "left": {
+                                    "symbol": null,
+                                    "amount": 7208,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 3576,
+                                        "left": {
+                                            "symbol": "\u0420",
+                                            "amount": 1772,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": "\u0421",
+                                            "amount": 1804,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": "\u041a",
+                                        "amount": 3632,
+                                        "left": null,
+                                        "right": null
+                                    }
+                                },
+                                "right": {
+                                    "symbol": null,
+                                    "amount": 7504,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 3676,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 1804,
+                                            "left": {
+                                                "symbol": "v",
+                                                "amount": 868,
+                                                "left": null,
+                                                "right": null
+                                            },
+                                            "right": {
+                                                "symbol": null,
+                                                "amount": 936,
+                                                "left": {
+                                                    "symbol": null,
+                                                    "amount": 460,
+                                                    "left": {
+                                                        "symbol": "\u0425",
+                                                        "amount": 228,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": "\u0424",
+                                                        "amount": 232,
+                                                        "left": null,
+                                                        "right": null
+                                                    }
+                                                },
+                                                "right": {
+                                                    "symbol": null,
+                                                    "amount": 476,
+                                                    "left": {
+                                                        "symbol": null,
+                                                        "amount": 236,
+                                                        "left": {
+                                                            "symbol": "J",
+                                                            "amount": 116,
+                                                            "left": null,
+                                                            "right": null
+                                                        },
+                                                        "right": {
+                                                            "symbol": "2",
+                                                            "amount": 120,
+                                                            "left": null,
+                                                            "right": null
+                                                        }
+                                                    },
+                                                    "right": {
+                                                        "symbol": "X",
+                                                        "amount": 240,
+                                                        "left": null,
+                                                        "right": null
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": "m",
+                                            "amount": 1872,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": null,
+                                        "amount": 3828,
+                                        "left": {
+                                            "symbol": "\u2026",
+                                            "amount": 1872,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": null,
+                                            "amount": 1956,
+                                            "left": {
+                                                "symbol": "p",
+                                                "amount": 972,
+                                                "left": null,
+                                                "right": null
+                                            },
+                                            "right": {
+                                                "symbol": null,
+                                                "amount": 984,
+                                                "left": {
+                                                    "symbol": null,
+                                                    "amount": 484,
+                                                    "left": {
+                                                        "symbol": "0",
+                                                        "amount": 240,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": null,
+                                                        "amount": 244,
+                                                        "left": {
+                                                            "symbol": null,
+                                                            "amount": 120,
+                                                            "left": {
+                                                                "symbol": null,
+                                                                "amount": 56,
+                                                                "left": {
+                                                                    "symbol": "`",
+                                                                    "amount": 28,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": "G",
+                                                                    "amount": 28,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                }
+                                                            },
+                                                            "right": {
+                                                                "symbol": null,
+                                                                "amount": 64,
+                                                                "left": {
+                                                                    "symbol": "\u042e",
+                                                                    "amount": 32,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": "7",
+                                                                    "amount": 32,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                }
+                                                            }
+                                                        },
+                                                        "right": {
+                                                            "symbol": "x",
+                                                            "amount": 124,
+                                                            "left": null,
+                                                            "right": null
+                                                        }
+                                                    }
+                                                },
+                                                "right": {
+                                                    "symbol": null,
+                                                    "amount": 500,
+                                                    "left": {
+                                                        "symbol": "1",
+                                                        "amount": 244,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": null,
+                                                        "amount": 256,
+                                                        "left": {
+                                                            "symbol": "y",
+                                                            "amount": 124,
+                                                            "left": null,
+                                                            "right": null
+                                                        },
+                                                        "right": {
+                                                            "symbol": null,
+                                                            "amount": 132,
+                                                            "left": {
+                                                                "symbol": null,
+                                                                "amount": 64,
+                                                                "left": {
+                                                                    "symbol": "4",
+                                                                    "amount": 32,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": "K",
+                                                                    "amount": 32,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                }
+                                                            },
+                                                            "right": {
+                                                                "symbol": "3",
+                                                                "amount": 68,
+                                                                "left": null,
+                                                                "right": null
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "right": {
+                            "symbol": "\u0431",
+                            "amount": 31604,
+                            "left": null,
+                            "right": null
+                        }
+                    }
+                },
+                "right": {
+                    "symbol": "\u043d",
+                    "amount": 126852,
+                    "left": null,
+                    "right": null
+                }
+            }
+        },
+        "right": {
+            "symbol": null,
+            "amount": 573396,
+            "left": {
+                "symbol": null,
+                "amount": 266836,
+                "left": {
+                    "symbol": "\u0438",
+                    "amount": 132724,
+                    "left": null,
+                    "right": null
+                },
+                "right": {
+                    "symbol": null,
+                    "amount": 134112,
+                    "left": {
+                        "symbol": null,
+                        "amount": 65360,
+                        "left": {
+                            "symbol": null,
+                            "amount": 31696,
+                            "left": {
+                                "symbol": "\u2014",
+                                "amount": 15816,
+                                "left": null,
+                                "right": null
+                            },
+                            "right": {
+                                "symbol": null,
+                                "amount": 15880,
+                                "left": {
+                                    "symbol": null,
+                                    "amount": 7780,
+                                    "left": {
+                                        "symbol": "\u041f",
+                                        "amount": 3864,
+                                        "left": null,
+                                        "right": null
+                                    },
+                                    "right": {
+                                        "symbol": "\u0410",
+                                        "amount": 3916,
+                                        "left": null,
+                                        "right": null
+                                    }
+                                },
+                                "right": {
+                                    "symbol": "\u0446",
+                                    "amount": 8100,
+                                    "left": null,
+                                    "right": null
+                                }
+                            }
+                        },
+                        "right": {
+                            "symbol": null,
+                            "amount": 33664,
+                            "left": {
+                                "symbol": null,
+                                "amount": 16480,
+                                "left": {
+                                    "symbol": null,
+                                    "amount": 8152,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 4064,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 2000,
+                                            "left": {
+                                                "symbol": "\u0413",
+                                                "amount": 992,
+                                                "left": null,
+                                                "right": null
+                                            },
+                                            "right": {
+                                                "symbol": "\u00bb",
+                                                "amount": 1008,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": "l",
+                                            "amount": 2064,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": "-",
+                                        "amount": 4088,
+                                        "left": null,
+                                        "right": null
+                                    }
+                                },
+                                "right": {
+                                    "symbol": null,
+                                    "amount": 8328,
+                                    "left": {
+                                        "symbol": "\u0412",
+                                        "amount": 4132,
+                                        "left": null,
+                                        "right": null
+                                    },
+                                    "right": {
+                                        "symbol": "\u0444",
+                                        "amount": 4196,
+                                        "left": null,
+                                        "right": null
+                                    }
+                                }
+                            },
+                            "right": {
+                                "symbol": "\u0445",
+                                "amount": 17184,
+                                "left": null,
+                                "right": null
+                            }
+                        }
+                    },
+                    "right": {
+                        "symbol": "\u043a",
+                        "amount": 68752,
+                        "left": null,
+                        "right": null
+                    }
+                }
+            },
+            "right": {
+                "symbol": null,
+                "amount": 306560,
+                "left": {
+                    "symbol": null,
+                    "amount": 149056,
+                    "left": {
+                        "symbol": null,
+                        "amount": 71512,
+                        "left": {
+                            "symbol": "\u0437",
+                            "amount": 35512,
+                            "left": null,
+                            "right": null
+                        },
+                        "right": {
+                            "symbol": null,
+                            "amount": 36000,
+                            "left": {
+                                "symbol": null,
+                                "amount": 17220,
+                                "left": {
+                                    "symbol": null,
+                                    "amount": 8428,
+                                    "left": {
+                                        "symbol": "\u041d",
+                                        "amount": 4212,
+                                        "left": null,
+                                        "right": null
+                                    },
+                                    "right": {
+                                        "symbol": null,
+                                        "amount": 4216,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 2084,
+                                            "left": {
+                                                "symbol": null,
+                                                "amount": 1028,
+                                                "left": {
+                                                    "symbol": "I",
+                                                    "amount": 512,
+                                                    "left": null,
+                                                    "right": null
+                                                },
+                                                "right": {
+                                                    "symbol": "\u041b",
+                                                    "amount": 516,
+                                                    "left": null,
+                                                    "right": null
+                                                }
+                                            },
+                                            "right": {
+                                                "symbol": "\u042f",
+                                                "amount": 1056,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": "\u0414",
+                                            "amount": 2132,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    }
+                                },
+                                "right": {
+                                    "symbol": null,
+                                    "amount": 8792,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 4304,
+                                        "left": {
+                                            "symbol": "t",
+                                            "amount": 2136,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": "\u041c",
+                                            "amount": 2168,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": null,
+                                        "amount": 4488,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 2180,
+                                            "left": {
+                                                "symbol": null,
+                                                "amount": 1080,
+                                                "left": {
+                                                    "symbol": null,
+                                                    "amount": 516,
+                                                    "left": {
+                                                        "symbol": "\u0428",
+                                                        "amount": 256,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": "V",
+                                                        "amount": 260,
+                                                        "left": null,
+                                                        "right": null
+                                                    }
+                                                },
+                                                "right": {
+                                                    "symbol": null,
+                                                    "amount": 564,
+                                                    "left": {
+                                                        "symbol": "A",
+                                                        "amount": 280,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": "q",
+                                                        "amount": 284,
+                                                        "left": null,
+                                                        "right": null
+                                                    }
+                                                }
+                                            },
+                                            "right": {
+                                                "symbol": "\u044a",
+                                                "amount": 1100,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": null,
+                                            "amount": 2308,
+                                            "left": {
+                                                "symbol": "\u00ab",
+                                                "amount": 1140,
+                                                "left": null,
+                                                "right": null
+                                            },
+                                            "right": {
+                                                "symbol": null,
+                                                "amount": 1168,
+                                                "left": {
+                                                    "symbol": null,
+                                                    "amount": 580,
+                                                    "left": {
+                                                        "symbol": "g",
+                                                        "amount": 288,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": "B",
+                                                        "amount": 292,
+                                                        "left": null,
+                                                        "right": null
+                                                    }
+                                                },
+                                                "right": {
+                                                    "symbol": ")",
+                                                    "amount": 588,
+                                                    "left": null,
+                                                    "right": null
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "right": {
+                                "symbol": "\u0448",
+                                "amount": 18780,
+                                "left": null,
+                                "right": null
+                            }
+                        }
+                    },
+                    "right": {
+                        "symbol": null,
+                        "amount": 77544,
+                        "left": {
+                            "symbol": "\u044b",
+                            "amount": 38384,
+                            "left": null,
+                            "right": null
+                        },
+                        "right": {
+                            "symbol": "\u044c",
+                            "amount": 39160,
+                            "left": null,
+                            "right": null
+                        }
+                    }
+                },
+                "right": {
+                    "symbol": "\u0435",
+                    "amount": 157504,
+                    "left": null,
+                    "right": null
+                }
+            }
+        }
+    },
+    "right": {
+        "symbol": null,
+        "amount": 1553964,
+        "left": {
+            "symbol": null,
+            "amount": 715784,
+            "left": {
+                "symbol": null,
+                "amount": 334400,
+                "left": {
+                    "symbol": "\u0430",
+                    "amount": 164384,
+                    "left": null,
+                    "right": null
+                },
+                "right": {
+                    "symbol": null,
+                    "amount": 170016,
+                    "left": {
+                        "symbol": null,
+                        "amount": 81476,
+                        "left": {
+                            "symbol": null,
+                            "amount": 40656,
+                            "left": {
+                                "symbol": "\u0436",
+                                "amount": 19928,
+                                "left": null,
+                                "right": null
+                            },
+                            "right": {
+                                "symbol": null,
+                                "amount": 20728,
+                                "left": {
+                                    "symbol": null,
+                                    "amount": 10072,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 4988,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 2404,
+                                            "left": {
+                                                "symbol": null,
+                                                "amount": 1188,
+                                                "left": {
+                                                    "symbol": "(",
+                                                    "amount": 592,
+                                                    "left": null,
+                                                    "right": null
+                                                },
+                                                "right": {
+                                                    "symbol": null,
+                                                    "amount": 596,
+                                                    "left": {
+                                                        "symbol": null,
+                                                        "amount": 296,
+                                                        "left": {
+                                                            "symbol": null,
+                                                            "amount": 144,
+                                                            "left": {
+                                                                "symbol": "k",
+                                                                "amount": 72,
+                                                                "left": null,
+                                                                "right": null
+                                                            },
+                                                            "right": {
+                                                                "symbol": null,
+                                                                "amount": 72,
+                                                                "left": {
+                                                                    "symbol": "H",
+                                                                    "amount": 36,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": null,
+                                                                    "amount": 36,
+                                                                    "left": {
+                                                                        "symbol": null,
+                                                                        "amount": 16,
+                                                                        "left": {
+                                                                            "symbol": "\u201c",
+                                                                            "amount": 8,
+                                                                            "left": null,
+                                                                            "right": null
+                                                                        },
+                                                                        "right": {
+                                                                            "symbol": "\u201e",
+                                                                            "amount": 8,
+                                                                            "left": null,
+                                                                            "right": null
+                                                                        }
+                                                                    },
+                                                                    "right": {
+                                                                        "symbol": "U",
+                                                                        "amount": 20,
+                                                                        "left": null,
+                                                                        "right": null
+                                                                    }
+                                                                }
+                                                            }
+                                                        },
+                                                        "right": {
+                                                            "symbol": null,
+                                                            "amount": 152,
+                                                            "left": {
+                                                                "symbol": "N",
+                                                                "amount": 76,
+                                                                "left": null,
+                                                                "right": null
+                                                            },
+                                                            "right": {
+                                                                "symbol": "5",
+                                                                "amount": 76,
+                                                                "left": null,
+                                                                "right": null
+                                                            }
+                                                        }
+                                                    },
+                                                    "right": {
+                                                        "symbol": "M",
+                                                        "amount": 300,
+                                                        "left": null,
+                                                        "right": null
+                                                    }
+                                                }
+                                            },
+                                            "right": {
+                                                "symbol": "d",
+                                                "amount": 1216,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": null,
+                                            "amount": 2584,
+                                            "left": {
+                                                "symbol": ":",
+                                                "amount": 1276,
+                                                "left": null,
+                                                "right": null
+                                            },
+                                            "right": {
+                                                "symbol": "c",
+                                                "amount": 1308,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": "\u044d",
+                                        "amount": 5084,
+                                        "left": null,
+                                        "right": null
+                                    }
+                                },
+                                "right": {
+                                    "symbol": null,
+                                    "amount": 10656,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 5204,
+                                        "left": {
+                                            "symbol": "r",
+                                            "amount": 2596,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": "u",
+                                            "amount": 2608,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": null,
+                                        "amount": 5452,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 2712,
+                                            "left": {
+                                                "symbol": null,
+                                                "amount": 1312,
+                                                "left": {
+                                                    "symbol": null,
+                                                    "amount": 648,
+                                                    "left": {
+                                                        "symbol": "\u0416",
+                                                        "amount": 320,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": null,
+                                                        "amount": 328,
+                                                        "left": {
+                                                            "symbol": null,
+                                                            "amount": 160,
+                                                            "left": {
+                                                                "symbol": "S",
+                                                                "amount": 80,
+                                                                "left": null,
+                                                                "right": null
+                                                            },
+                                                            "right": {
+                                                                "symbol": "8",
+                                                                "amount": 80,
+                                                                "left": null,
+                                                                "right": null
+                                                            }
+                                                        },
+                                                        "right": {
+                                                            "symbol": null,
+                                                            "amount": 168,
+                                                            "left": {
+                                                                "symbol": "\u0426",
+                                                                "amount": 80,
+                                                                "left": null,
+                                                                "right": null
+                                                            },
+                                                            "right": {
+                                                                "symbol": null,
+                                                                "amount": 88,
+                                                                "left": {
+                                                                    "symbol": "O",
+                                                                    "amount": 44,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": "9",
+                                                                    "amount": 44,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "right": {
+                                                    "symbol": "\u0415",
+                                                    "amount": 664,
+                                                    "left": null,
+                                                    "right": null
+                                                }
+                                            },
+                                            "right": {
+                                                "symbol": null,
+                                                "amount": 1400,
+                                                "left": {
+                                                    "symbol": "[",
+                                                    "amount": 700,
+                                                    "left": null,
+                                                    "right": null
+                                                },
+                                                "right": {
+                                                    "symbol": "]",
+                                                    "amount": 700,
+                                                    "left": null,
+                                                    "right": null
+                                                }
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": "a",
+                                            "amount": 2740,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "right": {
+                            "symbol": "\u0433",
+                            "amount": 40820,
+                            "left": null,
+                            "right": null
+                        }
+                    },
+                    "right": {
+                        "symbol": "\u0432",
+                        "amount": 88540,
+                        "left": null,
+                        "right": null
+                    }
+                }
+            },
+            "right": {
+                "symbol": null,
+                "amount": 381384,
+                "left": {
+                    "symbol": null,
+                    "amount": 182288,
+                    "left": {
+                        "symbol": "\u0440",
+                        "amount": 90280,
+                        "left": null,
+                        "right": null
+                    },
+                    "right": {
+                        "symbol": null,
+                        "amount": 92008,
+                        "left": {
+                            "symbol": "\u044f",
+                            "amount": 45328,
+                            "left": null,
+                            "right": null
+                        },
+                        "right": {
+                            "symbol": null,
+                            "amount": 46680,
+                            "left": {
+                                "symbol": "\u0439",
+                                "amount": 23144,
+                                "left": null,
+                                "right": null
+                            },
+                            "right": {
+                                "symbol": null,
+                                "amount": 23536,
+                                "left": {
+                                    "symbol": null,
+                                    "amount": 11500,
+                                    "left": {
+                                        "symbol": "\u0449",
+                                        "amount": 5652,
+                                        "left": null,
+                                        "right": null
+                                    },
+                                    "right": {
+                                        "symbol": null,
+                                        "amount": 5848,
+                                        "left": {
+                                            "symbol": "s",
+                                            "amount": 2908,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": "o",
+                                            "amount": 2940,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    }
+                                },
+                                "right": {
+                                    "symbol": null,
+                                    "amount": 12036,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 5928,
+                                        "left": {
+                                            "symbol": "?",
+                                            "amount": 2956,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": "i",
+                                            "amount": 2972,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": null,
+                                        "amount": 6108,
+                                        "left": {
+                                            "symbol": "\u0411",
+                                            "amount": 3044,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": null,
+                                            "amount": 3064,
+                                            "left": {
+                                                "symbol": null,
+                                                "amount": 1476,
+                                                "left": {
+                                                    "symbol": null,
+                                                    "amount": 724,
+                                                    "left": {
+                                                        "symbol": "b",
+                                                        "amount": 360,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": null,
+                                                        "amount": 364,
+                                                        "left": {
+                                                            "symbol": "C",
+                                                            "amount": 180,
+                                                            "left": null,
+                                                            "right": null
+                                                        },
+                                                        "right": {
+                                                            "symbol": null,
+                                                            "amount": 184,
+                                                            "left": {
+                                                                "symbol": "D",
+                                                                "amount": 92,
+                                                                "left": null,
+                                                                "right": null
+                                                            },
+                                                            "right": {
+                                                                "symbol": null,
+                                                                "amount": 92,
+                                                                "left": {
+                                                                    "symbol": "6",
+                                                                    "amount": 44,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": "F",
+                                                                    "amount": 48,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "right": {
+                                                    "symbol": null,
+                                                    "amount": 752,
+                                                    "left": {
+                                                        "symbol": "z",
+                                                        "amount": 372,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": null,
+                                                        "amount": 380,
+                                                        "left": {
+                                                            "symbol": "L",
+                                                            "amount": 188,
+                                                            "left": null,
+                                                            "right": null
+                                                        },
+                                                        "right": {
+                                                            "symbol": null,
+                                                            "amount": 192,
+                                                            "left": {
+                                                                "symbol": "E",
+                                                                "amount": 96,
+                                                                "left": null,
+                                                                "right": null
+                                                            },
+                                                            "right": {
+                                                                "symbol": null,
+                                                                "amount": 96,
+                                                                "left": {
+                                                                    "symbol": "Q",
+                                                                    "amount": 48,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": null,
+                                                                    "amount": 48,
+                                                                    "left": {
+                                                                        "symbol": "R",
+                                                                        "amount": 24,
+                                                                        "left": null,
+                                                                        "right": null
+                                                                    },
+                                                                    "right": {
+                                                                        "symbol": "W",
+                                                                        "amount": 24,
+                                                                        "left": null,
+                                                                        "right": null
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "right": {
+                                                "symbol": null,
+                                                "amount": 1588,
+                                                "left": {
+                                                    "symbol": "'",
+                                                    "amount": 780,
+                                                    "left": null,
+                                                    "right": null
+                                                },
+                                                "right": {
+                                                    "symbol": "\u0427",
+                                                    "amount": 808,
+                                                    "left": null,
+                                                    "right": null
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "right": {
+                    "symbol": null,
+                    "amount": 199096,
+                    "left": {
+                        "symbol": null,
+                        "amount": 96720,
+                        "left": {
+                            "symbol": "\u043f",
+                            "amount": 48136,
+                            "left": null,
+                            "right": null
+                        },
+                        "right": {
+                            "symbol": null,
+                            "amount": 48584,
+                            "left": {
+                                "symbol": ".",
+                                "amount": 23564,
+                                "left": null,
+                                "right": null
+                            },
+                            "right": {
+                                "symbol": "\n",
+                                "amount": 25020,
+                                "left": null,
+                                "right": null
+                            }
+                        }
+                    },
+                    "right": {
+                        "symbol": "\u043b",
+                        "amount": 102376,
+                        "left": null,
+                        "right": null
+                    }
+                }
+            }
+        },
+        "right": {
+            "symbol": null,
+            "amount": 838180,
+            "left": {
+                "symbol": " ",
+                "amount": 399476,
+                "left": null,
+                "right": null
+            },
+            "right": {
+                "symbol": null,
+                "amount": 438704,
+                "left": {
+                    "symbol": null,
+                    "amount": 212704,
+                    "left": {
+                        "symbol": "\u0441",
+                        "amount": 103500,
+                        "left": null,
+                        "right": null
+                    },
+                    "right": {
+                        "symbol": null,
+                        "amount": 109204,
+                        "left": {
+                            "symbol": null,
+                            "amount": 52240,
+                            "left": {
+                                "symbol": null,
+                                "amount": 25684,
+                                "left": {
+                                    "symbol": "\u044e",
+                                    "amount": 12816,
+                                    "left": null,
+                                    "right": null
+                                },
+                                "right": {
+                                    "symbol": null,
+                                    "amount": 12868,
+                                    "left": {
+                                        "symbol": null,
+                                        "amount": 6312,
+                                        "left": {
+                                            "symbol": "\u041e",
+                                            "amount": 3128,
+                                            "left": null,
+                                            "right": null
+                                        },
+                                        "right": {
+                                            "symbol": "!",
+                                            "amount": 3184,
+                                            "left": null,
+                                            "right": null
+                                        }
+                                    },
+                                    "right": {
+                                        "symbol": null,
+                                        "amount": 6556,
+                                        "left": {
+                                            "symbol": null,
+                                            "amount": 3252,
+                                            "left": {
+                                                "symbol": "\u0418",
+                                                "amount": 1620,
+                                                "left": null,
+                                                "right": null
+                                            },
+                                            "right": {
+                                                "symbol": "\u0451",
+                                                "amount": 1632,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        },
+                                        "right": {
+                                            "symbol": null,
+                                            "amount": 3304,
+                                            "left": {
+                                                "symbol": null,
+                                                "amount": 1644,
+                                                "left": {
+                                                    "symbol": null,
+                                                    "amount": 812,
+                                                    "left": {
+                                                        "symbol": "\u0423",
+                                                        "amount": 404,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": null,
+                                                        "amount": 408,
+                                                        "left": {
+                                                            "symbol": "j",
+                                                            "amount": 200,
+                                                            "left": null,
+                                                            "right": null
+                                                        },
+                                                        "right": {
+                                                            "symbol": null,
+                                                            "amount": 208,
+                                                            "left": {
+                                                                "symbol": null,
+                                                                "amount": 96,
+                                                                "left": {
+                                                                    "symbol": null,
+                                                                    "amount": 48,
+                                                                    "left": {
+                                                                        "symbol": null,
+                                                                        "amount": 24,
+                                                                        "left": {
+                                                                            "symbol": "\u042c",
+                                                                            "amount": 12,
+                                                                            "left": null,
+                                                                            "right": null
+                                                                        },
+                                                                        "right": {
+                                                                            "symbol": null,
+                                                                            "amount": 12,
+                                                                            "left": {
+                                                                                "symbol": "\u0419",
+                                                                                "amount": 4,
+                                                                                "left": null,
+                                                                                "right": null
+                                                                            },
+                                                                            "right": {
+                                                                                "symbol": "\u0429",
+                                                                                "amount": 8,
+                                                                                "left": null,
+                                                                                "right": null
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    "right": {
+                                                                        "symbol": null,
+                                                                        "amount": 24,
+                                                                        "left": {
+                                                                            "symbol": "Z",
+                                                                            "amount": 12,
+                                                                            "left": null,
+                                                                            "right": null
+                                                                        },
+                                                                        "right": {
+                                                                            "symbol": "*",
+                                                                            "amount": 12,
+                                                                            "left": null,
+                                                                            "right": null
+                                                                        }
+                                                                    }
+                                                                },
+                                                                "right": {
+                                                                    "symbol": "T",
+                                                                    "amount": 48,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                }
+                                                            },
+                                                            "right": {
+                                                                "symbol": null,
+                                                                "amount": 112,
+                                                                "left": {
+                                                                    "symbol": "P",
+                                                                    "amount": 56,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                },
+                                                                "right": {
+                                                                    "symbol": "w",
+                                                                    "amount": 56,
+                                                                    "left": null,
+                                                                    "right": null
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "right": {
+                                                    "symbol": null,
+                                                    "amount": 832,
+                                                    "left": {
+                                                        "symbol": "\u0417",
+                                                        "amount": 408,
+                                                        "left": null,
+                                                        "right": null
+                                                    },
+                                                    "right": {
+                                                        "symbol": "f",
+                                                        "amount": 424,
+                                                        "left": null,
+                                                        "right": null
+                                                    }
+                                                }
+                                            },
+                                            "right": {
+                                                "symbol": ";",
+                                                "amount": 1660,
+                                                "left": null,
+                                                "right": null
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "right": {
+                                "symbol": "\u0447",
+                                "amount": 26556,
+                                "left": null,
+                                "right": null
+                            }
+                        },
+                        "right": {
+                            "symbol": "\u043c",
+                            "amount": 56964,
+                            "left": null,
+                            "right": null
+                        }
+                    }
+                },
+                "right": {
+                    "symbol": "\u043e",
+                    "amount": 226000,
+                    "left": null,
+                    "right": null
+                }
+            }
+        }
+    }
+}

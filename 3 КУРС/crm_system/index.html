@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM Система по Продажам</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <h1>CRM Система по Продажам</h1>
+
+    <div class="form-container">
+        <h2>Добавить нового клиента</h2>
+        <form id="clientForm">
+            <label for="name">Имя:</label>
+            <input type="text" id="name" name="name" required>
+
+            <label for="email">Email:</label>
+            <input type="email" id="email" name="email" required>
+
+            <label for="phone">Телефон:</label>
+            <input type="text" id="phone" name="phone" required>
+
+            <input type="submit" value="Добавить клиента">
+        </form>
+    </div>
+
+    <h2>Список клиентов</h2>
+    <table id="clientsTable">
+        <thead>
+            <tr>
+                <th>Имя</th>
+                <th>Email</th>
+                <th>Телефон</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Данные клиентов будут добавлены здесь -->
+        </tbody>
+    </table>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

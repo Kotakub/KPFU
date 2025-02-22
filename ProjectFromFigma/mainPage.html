@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FigmaToHtml</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+
+
+<body onload="onLoad()">
+    <div class="main_page" id="main_page_id">
+        <div class="date_choose">
+            <button class="date_circle" id="date_circle_1" onclick="iWantThisDay(1)"></button>
+            <button class="date_circle" id="date_circle_2" onclick="iWantThisDay(2)"></button>
+            <button class="date_circle" id="date_circle_3" onclick="iWantThisDay(3)"></button>
+            <button class="date_circle" id="date_circle_4" onclick="iWantThisDay(4)"></button>
+            <button class="date_circle" id="date_circle_5" onclick="iWantThisDay(5)"></button>
+            <button class="date_circle" id="date_circle_6" onclick="iWantThisDay(6)"></button>
+            <button class="date_circle" id="date_circle_7" onclick="iWantThisDay(0)"></button>
+        </div>
+
+        <div class="lessons_blocks">
+            <button class="block_lesson" onclick="newLesson()" id="lesson_block_1">Я что-то типа урок</button>
+        </div>
+
+        <div id="popup" class="popup">
+            <div class="popup-content">
+            </div>
+        </div>
+
+
+
+
+
+        <!-- <button onclick="popup()">Показать всплывающее окно</button> -->
+        <div id="popup" class="popup">
+            <div class="popup-content">
+                <p>РЕДАКТИРОВАНИЕ</p>
+                <div style="display: flex; flex-direction: row; margin-top: 30px;">
+                    Предмет:
+                    <input id="Lesson" type="text" style="background-color: rgb(154,232,93); margin-left: 10px;">
+                </div>
+
+                <div style="display: flex; flex-direction: row; margin-top: 30px;">
+                    Преподаватель:
+                    <input id="Teacher" type="text" style="background-color: rgb(154,232,93); margin-left: 10px;">
+                </div>
+
+                <div style="display: flex; flex-direction: row; margin-top: 30px;">
+                    Кабинет:
+                    <input id="Room" style="background-color: rgb(154,232,93); margin-left: 10px;">
+                </div>
+
+                <div style="display: flex; flex-direction: row; margin-top: 30px;">
+                    Повтор:
+                    <button class="Repeat" id="Repeat_1" onclick="chooseRepeat(1)"></button> Чёт
+                    <button class="Repeat" id="Repeat_2" onclick="chooseRepeat(2)"></button> Нечёт
+                    <button class="Repeat" id="Repeat_3" onclick="chooseRepeat(3)"></button> Нет
+                </div>
+
+                <div style="display: flex; flex-direction: row; margin-top: 30px;">
+                    Окно:
+                    <button class="Repeat" id="Window_1" onclick="chooseWindow(1)"></button> Да
+                    <button class="Repeat" id="Window_2" onclick="chooseWindow(2)"></button> Нет
+                </div>
+
+                <button class="block_Save" onclick="closePopup()">Сохранить</button>
+
+
+            </div>
+        </div>
+
+    </div>
+
+
+
+
+
+
+
+
+    <script src="script.js"></script>
+</body>
+
+</html>

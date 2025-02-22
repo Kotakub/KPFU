@@ -1,0 +1,173 @@
+/* Общие стили для шапки */
+.header {
+    background-color: white; /* Белый фон */
+    height: 152px; /* Высота шапки */
+    border-bottom: 1px solid black; /* Черная линия внизу */
+    display: flex;
+    align-items: center; /* Выравнивание элементов по вертикали по центру */
+}
+
+/* Контейнер для элементов шапки */
+.container {
+    display: flex;
+    justify-content: space-between; /* Равномерное распределение элементов */
+    align-items: center; /* Выравнивание по вертикали */
+    
+    margin: 0 auto; /* Центрирование контейнера */
+    gap: 120px;
+}
+
+/* Стили для элементов внутри контейнера */
+.header-item {
+    flex: 1; /* Равномерное распределение пространства между элементами */
+    text-align: center; /* Выравнивание текста по центру */
+    padding: 10px; /* Отступы внутри элементов */
+}
+
+/* Стили для логотипа */
+.header-item svg {
+    width: 152px; /* Ширина логотипа */
+    height: 152px; /* Высота логотипа */
+}
+
+/* Стили для навигационного меню */
+.nav-menu {
+    display: flex;
+    gap: 40px; /* Промежутки между пунктами меню */
+    align-items: center; /* Выравнивание по вертикали */
+    height: 34px; /* Высота контейнера меню */
+}
+
+/* Стили для пунктов меню */
+.nav-menu a {
+    font-family: 'Montserrat', sans-serif; /* Шрифт Montserrat */
+    font-size: 28px; /* Размер шрифта */
+    color: black; /* Цвет текста */
+    text-decoration: none; /* Убираем подчеркивание */
+    transition: color 0.3s ease; /* Плавное изменение цвета при наведении */
+}
+
+/* Изменение цвета при наведении на пункт меню */
+.nav-menu a:hover {
+    color: #555; /* Цвет при наведении */
+}
+
+/* Стили для контейнера кнопки входа */
+.login-container {
+    display: flex;
+    align-items: center; /* Выравнивание по вертикали */
+    gap: 10px; /* Промежуток между изображением и текстом */
+}
+
+/* Стили для текста "Вход" */
+.login-text {
+    font-family: 'Montserrat', sans-serif; /* Шрифт Montserrat */
+    font-size: 20px; /* Размер шрифта */
+    color: black; /* Цвет текста */
+    height: 29px; /* Высота текста */
+    display: flex;
+    align-items: center; /* Выравнивание текста по вертикали */
+}
+
+.login-container svg {
+    width: 30px; /* Ширина изображения */
+    height: 30px; /* Высота изображения */
+}
+
+/* Основная часть */
+.main-content {
+    height: 928px; /* Высота основной части */
+    background-color: #9DE1EE; /* Цвет фона */
+    display: flex;
+    justify-content: center; /* Выравнивание карточки справа */
+    align-items: center; /* Выравнивание по вертикали */
+}
+
+/* Карточка для регистрации */
+.registration-card {
+    height: 650px; /* Высота карточки */
+    width: 1100px; /* Ширина карточки (можно изменить) */
+    background-color: #F4F4F4; /* Цвет фона карточки */
+    border-radius: 15px 15px 15px 15px; /* Закругленный угол */
+    box-shadow: -5px 5px 10px 0px rgba(0, 0, 0, 0.25); /* Тень */
+    padding: 40px; /* Внутренние отступы */
+}
+
+/* Заголовок карточки */
+.registration-title {
+    font-family: 'Montserrat', sans-serif; /* Шрифт Montserrat */
+    font-size: 28px; /* Размер шрифта */
+    font-weight: 400; /* Жирный шрифт */
+    color: #3D3D3D; /* Цвет текста */
+    margin-bottom: 30px; /* Отступ снизу */
+}
+
+/* Форма регистрации */
+.registration-form {
+    display: flex;
+    flex-direction: column; /* Элементы формы в столбик */
+    gap: 20px; /* Промежуток между элементами формы */
+}
+
+/* Группа полей формы */
+.form-group {
+    display: flex;
+    flex-direction: column; /* Метка и поле в столбик */
+    gap: 8px; /* Промежуток между меткой и полем */
+}
+
+/* Метки полей */
+.form-group label {
+    font-family: 'Montserrat', sans-serif; /* Шрифт Montserrat */
+    font-size: 16px; /* Размер шрифта */
+    color: #000; /* Цвет текста */
+}
+
+/* Поля ввода */
+.form-group input {
+    padding: 10px; /* Внутренние отступы */
+    border: 1px solid #ccc; /* Граница */
+    border-radius: 5px; /* Закругленные углы */
+    font-family: 'Montserrat', sans-serif; /* Шрифт Montserrat */
+    font-size: 14px; /* Размер шрифта */
+    outline: none; /* Убираем обводку при фокусе */
+}
+
+/* Кнопка отправки */
+.submit-button {
+    padding: 12px 20px; /* Внутренние отступы */
+    background-color: #3D3D3D; /* Цвет фона */
+    color: #fff; /* Цвет текста */
+    border: none; /* Убираем границу */
+    border-radius: 5px; /* Закругленные углы */
+    font-family: 'Montserrat', sans-serif; /* Шрифт Montserrat */
+    font-size: 24px; /* Размер шрифта */
+    font-weight: 300px;
+    cursor: pointer; /* Курсор в виде указателя */
+    transition: background-color 0.3s ease; /* Плавное изменение цвета */
+    width: 400px;
+}
+
+/* Эффект при наведении на кнопку */
+.submit-button:hover {
+    background-color: #272626; /* Цвет фона при наведении */
+}
+
+/* Футер */
+.footer {
+    height: 100px; /* Высота футера */
+    background-color: #fff; /* Белый фон */
+    display: flex;
+    justify-content: center; /* Выравнивание по центру */
+    align-items: center; /* Выравнивание по вертикали */
+    border-top: 1px solid #ccc; /* Граница сверху */
+}
+
+/* Текст футера */
+.footer-content p {
+    font-family: 'Montserrat', sans-serif; /* Шрифт Montserrat */
+    font-size: 16px; /* Размер шрифта */
+    font-weight: 100; /* Вес шрифта */
+    color: #3D3D3D; /* Цвет текста */
+    margin: 0; /* Убираем отступы */
+}

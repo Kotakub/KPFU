@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Document</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="AuthPopup" id="authPopup">
+        <div class="PopupContent">
+            <h2>ВХОД</h2>
+            <form id="authForm">
+                <span class="CloseButton" id="closePopup">&times;</span>
+                <label for="username">Логин:</label>
+                <input type="text" id="username" name="username" required>
+                <label for="password">Пароль:</label>
+                <input type="password" id="password" name="password" required>
+                <button type="submit" class="EntryButton">ВОЙТИ</button>
+            </form>
+        </div>
+    </div>
+
+    <div class='TopBar'>
+        <img src=" logo.svg" alt="">
+        <div class="Menu">
+            <button class='MenuButton'>ВОЗМОЖНОСТИ</button>
+            <button class='MenuButton'>ЦЕНЫ</button>
+            <button class='MenuButton'>ВНЕДРЕНИЕ</button>
+            <button class='MenuButton'>ПОДДЕРЖКА</button>
+        </div>
+        <div class="Login">
+            <img src="login.svg" alt="">
+            <button class="LoginButton">ВХОД</button>
+        </div>
+    </div>
+    <div class="Main">
+        <div class="Lozung">
+            <p style="font-size: 5em; font-family: 'Montserrat';">
+                Просто. Надежно.
+            </p>
+            <p style="font-size: 7em; font-family: 'Montserrat';">
+                Клиенты на связи.
+            </p>
+        </div>
+        <button class="TryNowButton">ПОПРОБОВАТЬ СЕЙЧАС</button>
+    </div>
+    <div class="Footer">
+        <p>@2024 КлиентКоннект</p>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
