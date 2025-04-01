@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <title>Создание своей панорамы</title>
+    <meta charset="utf-8">
+
+    <style>
+        html,
+        body,
+        .player {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+    <!--
+        Укажите свой API-ключ. Тестовый ключ НЕ БУДЕТ работать на других сайтах.
+        Получить ключ можно в Кабинете разработчика: https://developer.tech.yandex.ru/keys/
+    -->
+    <script src="https://api-maps.yandex.ru/2.1/?lang=ru_RU&amp;apikey=<f7275cbb-e9ba-4034-b897-63f3ba8b3dd3>"></script>
+    <script src="panorama_custom.js"></script>
+</head>
+
+<body>
+    <div id="player" class="player"></div>
+</body>
+
+</html>
