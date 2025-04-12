@@ -14,7 +14,7 @@ def create_plan_matrix(x, M):
 
 # Функция для вычисления весов
 def find_weights(t, F):
-    return np.linalg.pinv(F) @ t  # Псевдообратная матрица Мура-Пенроза
+    return np.linalg.inv(F.T @ F) @ F.T @ t
 
 
 # Функция для вычисления предсказанных значений
@@ -27,7 +27,7 @@ def predict(x, w):
 # Функция для вычисления ошибки
 def calculate_error(x, t, w):
     predictions = predict(x, w)
-    return np.mean((predictions - t) ** 2)
+    return np.sum((predictions - t) ** 2)
 
 
 # Генерация данных
@@ -57,16 +57,16 @@ for i, M in enumerate(M_values):
 
 
 # Построение графика ошибки в зависимости от M
-M_range = np.arange(1, 101)
 errors = []
-
-for M in M_range:
+M_list = []
+for M in range(1, 101):
+    M_list.append(M)
     F = create_plan_matrix(x, M)
     w = find_weights(t, F)
     errors.append(calculate_error(x, t, w))
 
 plt.subplot(2, 2, len(M_values) + 1)
-plt.plot(M_range, errors, "b-")
+plt.plot(M_list, errors, "b-")
 plt.title("Зависимость ошибки E(w) от степени полинома M")
 plt.xlabel("Степень полинома M")
 plt.ylabel("Ошибка E(w)")
