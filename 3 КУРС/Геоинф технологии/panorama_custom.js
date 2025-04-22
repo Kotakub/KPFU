@@ -29,10 +29,17 @@ ymaps.ready(function () {
         ymaps.panorama.Base.call(this);
         // Наша панорама будет содержать два уровня масштабирования
         // панорамного изображения: низкого и высокого качества.
-        this._tileLevels = [
-            // new TileLevel('tiles/lq/%c.jpg', [512, 256]),
-            new TileLevel('tiles/hq/%c.jpg', [7168, 3584])
-        ];
+        const tl = []
+        for (let i = 1; i <= 30; i++) {
+            const img = new Image();
+            img.src = `/Users/kamil/Desktop/KPFU/3 КУРС/Вспомогательные файлы/PANO_20191025_102419 2/${i}.jpg`;
+            const width = img.width;
+            const height = img.height;
+            console.log(width)
+            console.log(height)
+            tl.push(new TileLevel(`/Users/kamil/Desktop/KPFU/3 КУРС/Вспомогательные файлы/PANO_20191025_102419 2/${i}.jpg`), [width, height]);
+        }
+        this._tileLevels = tl;
     }
 
     // Наследуем класс панорамы от ymaps.panorama.Base, который частично
