@@ -44,7 +44,6 @@ for i, M in enumerate(M_values):
     F = create_plan_matrix(x, M)
     w = find_weights(t, F)
     y_pred = predict(x, w)
-
     plt.subplot(2, 2, i + 1)
     plt.plot(x, z, "g-", label="Истинная функция z(x)")
     plt.scatter(x, t, s=1, c="b", alpha=0.3, label="Данные с шумом t(x)")
