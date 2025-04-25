@@ -1,6 +1,5 @@
 from TeylorFunction import TeylorFun
 from DividedDifferencesFunction import DivDiff
-from NewtonPolynomFunction import NewtonPoly
 from ErrorFunction import FindError
 import numpy as np
 from scipy.special import j0
