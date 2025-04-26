@@ -13,7 +13,7 @@ z = 20 * np.sin(2 * np.pi * 3 * x) + 100 * np.exp(x)
 error = 10 * np.random.randn(N)
 t = z + error
 lambdas = [0, 0.0001, 0.001, 0.01, 0.1, 0.5, 1, 5, 10, 50, 100, 500, 1000]
-degrees = [3, 4, 5, 6]
+M_values = [3, 4, 5, 6]
 
 
 # Разделение данных на train, validation, test
@@ -43,10 +43,10 @@ best_degree = None
 best_model = None
 
 # Подбор параметров
-for degree in degrees:
+for degree in M_values:
     X_train = basis_functions(x_train, degree)
     X_val = basis_functions(x_val, degree)
-
+    print(X_train)
     for alpha in lambdas:
         model = Ridge(alpha=alpha)
         model.fit(X_train, t_train)

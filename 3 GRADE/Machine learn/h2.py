@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import random
 
 # Генерация данных
 N = 1000
@@ -7,11 +8,11 @@ x = np.linspace(0, 1, N)
 z = 20 * np.sin(2 * np.pi * 3 * x) + 100 * np.exp(x)
 error = 10 * np.random.randn(N)
 t = z + error
-degrees = [3, 4, 5, 6]
+M_val = [1, 8, 100]
 lambdas = [0, 0.0001, 0.001, 0.01, 0.1, 0.5, 1, 5, 10, 50, 100, 500, 1000]
+type = random.randint(0, 4)
 
 # Разделение данных на train (60%), validation (20%), test (20%)
-np.random.seed(42)
 indices = np.random.permutation(N)
 train_size = int(0.6 * N)
 val_size = int(0.2 * N)
@@ -27,69 +28,64 @@ x_test, t_test = x[test_indices], t[test_indices]
 
 
 # Базисные функции
-def get_features(x, degree=5):
-    features = []
-    # Полиномы x^1, x^2, ..., x^degree
-    for k in range(1, degree + 1):
-        features.append(x**k)
-    # Тригонометрические функции sin(2πkx), cos(2πkx)
-    for k in range(1, degree + 1):
-        features.append(np.sin(2 * np.pi * k * x))
-    for k in range(1, degree + 1):
-        features.append(np.cos(2 * np.pi * k * x))
-    # Экспоненты exp(kx)
-    for k in range(1, degree + 1):
-        features.append(np.exp(k * x))
-    # Корни sqrt(kx + 1)
-    for k in range(1, degree + 1):
-        features.append(np.sqrt(k * x + 1))
-    return np.column_stack(features)
+def get_plan_matrix(x, M=5, type=0):
+    F = np.ones((len(x), M + 1))
+    tmpX = 1
+    # 0 - полином, 1 - sin, 2 - cos, 3 - exp, 4 - sqrt
+    for m in range(1, M + 1):
+        match type:
+            case 0:
+                tmpX *= x
+                F[:, m] = tmpX
+            case 1:
+                F[:, m] = np.sin(np.pi * x * m)
+            case 2:
+                F[:, m] = np.cos(np.pi * x * m)
+            case 3:
+                F[:, m] = np.exp(x * m)
+            case 4:
+                F[:, m] = np.sqrt(x * m + 1e-6)
+    return F
 
 
-# Ridge-регрессия (с регуляризацией L2)
-def ridge_regression(X, y, alpha=0.1):
-    n_features = X.shape[1]
-    I = np.eye(n_features)
-    theta = np.linalg.inv(X.T @ X + alpha * I) @ X.T @ y
-    return theta
-
-
-# Параметры для перебора
+# Ridge-регрессия
+def ridge_regression(F, t, alpha=0.1):
+    F_size = F.shape[1]
+    I = np.eye(F_size)
+    w = np.linalg.inv(F.T @ F + alpha * I) @ F.T @ t
+    return w
 
 
 best_mse = float("inf")
-best_degree = None
+best_M = None
 best_lambda = None
-best_theta = None
+best_w = None
 
 # Подбор параметров
-for degree in degrees:
-    X_train = get_features(x_train, degree)
-    X_val = get_features(x_val, degree)
+for M in M_val:
+    F_train = get_plan_matrix(x_train, M, type)
+    F_val = get_plan_matrix(x_val, M, type)
 
     for alpha in lambdas:
-        theta = ridge_regression(X_train, t_train, alpha)
-        t_val_pred = X_val @ theta
-        mse = np.mean((t_val_pred - t_val) ** 2)
-
+        w = ridge_regression(F_train, t_train, alpha)
+        mse = np.mean((F_val @ w - t_val) ** 2)
         if mse < best_mse:
             best_mse = mse
-            best_degree = degree
+            best_M = M
             best_lambda = alpha
-            best_theta = theta
+            best_w = w
 
 # Оценка на тестовой выборке
-X_test = get_features(x_test, best_degree)
-t_test_pred = X_test @ best_theta
-test_mse = np.mean((t_test_pred - t_test) ** 2)
+F_test = get_plan_matrix(x_test, best_M, type)
+test_mse = np.mean((F_test @ best_w - t_test) ** 2)
 
-print(f"Лучшая степень: {best_degree}")
+print(f"Лучшая степень: {best_M}")
 print(f"Лучший коэффициент регуляризации (λ): {best_lambda}")
 print(f"Ошибка на тестовой выборке (MSE): {test_mse}")
 
 # Визуализация
-X_all = get_features(x, best_degree)
-t_pred_all = X_all @ best_theta
+F_all = get_plan_matrix(x, best_M, type)
+t_pred_all = F_all @ best_w
 
 plt.figure(figsize=(10, 6))
 plt.scatter(x, t, s=1, label="Зашумленные данные (t)", color="lightgray")

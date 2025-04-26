@@ -5,5 +5,4 @@ def NewtonPoly(X, DD, x):
     for i in range(1, n):
         multipl *= DD[i][0]
         NP += multipl * (x - X[i - 1])
-
     return NP
