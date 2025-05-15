@@ -2,7 +2,7 @@ import random
 import secrets
 import math
 
-k = 40
+k = 100
 print(f"Заданная длина: {k}")
 print("1.")
 print(" a)")
@@ -75,11 +75,13 @@ def getNumRandbits(k, odd=False):
 def getNumRandbelow(k, odd=False):
     if k <= 1:
         raise ValueError("k должно быть > 1")
-    num = secrets.randbelow(k)
+
+    b = 2**k
+    num = secrets.randbelow(b)
+
     if num < (2 ** (k - 1)):
         num += 2 ** (k - 1)
 
-    b = (2**k) - 1
     if num % 2 == 0 and odd:
         if num + 1 > b:
             num -= 1

@@ -5,10 +5,9 @@ import numpy as np
 from scipy.special import j0
 
 
-def FindError(X, DD, a, b):
+def FindError(X, Lagr, n):
     error = 0.0
-    for x in X:
-        true_val = j0(x)  # Функция для точного вычисления J0
-        NP = NewtonPoly(X, DD, x)
-        error = max(error, abs(true_val - NP))
+    for i in range(n):
+        true_val = j0(X[i])  # Функция для точного вычисления J0
+        error = max(error, abs(true_val - Lagr[i]))
     return error

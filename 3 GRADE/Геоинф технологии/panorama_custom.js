@@ -29,17 +29,9 @@ ymaps.ready(function () {
         ymaps.panorama.Base.call(this);
         // Наша панорама будет содержать два уровня масштабирования
         // панорамного изображения: низкого и высокого качества.
-        const tl = []
-        for (let i = 1; i <= 30; i++) {
-            const img = new Image();
-            img.src = `/Users/kamil/Desktop/KPFU/3 КУРС/Вспомогательные файлы/PANO_20191025_102419 2/${i}.jpg`;
-            const width = img.width;
-            const height = img.height;
-            console.log(width)
-            console.log(height)
-            tl.push(new TileLevel(`/Users/kamil/Desktop/KPFU/3 КУРС/Вспомогательные файлы/PANO_20191025_102419 2/${i}.jpg`), [width, height]);
-        }
-        this._tileLevels = tl;
+        this._tileLevels = [
+            new TileLevel('/Users/kamil/Desktop/KPFU/3 GRADE/Вспомогательные файлы/PANO_20191025_102419 2/%c.jpg', [18432, 4096])
+        ];
     }
 
     // Наследуем класс панорамы от ymaps.panorama.Base, который частично
@@ -47,12 +39,12 @@ ymaps.ready(function () {
     ymaps.util.defineClass(Panorama, ymaps.panorama.Base, {
         getPosition: function () {
             // Панорама будет располагаться в начале координат...
-            return [0, 0, 0];
+            return [0, 0];
         },
 
         getCoordSystem: function () {
             // ...декартовой системы.
-            return ymaps.coordSystem.cartesian;
+            return ymaps.coordSystem.geo;
         },
 
         getAngularBBox: function () {
@@ -68,7 +60,7 @@ ymaps.ready(function () {
 
         getTileSize: function () {
             // Размер тайлов, на которые нарезано изображение.
-            return [512, 512];
+            return [2048, 2048];
         },
 
         getTileLevels: function () {
