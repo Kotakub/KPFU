@@ -1,47 +1,64 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+from scipy.special import j0
 from TeylorFunction import TeylorFun
 from DividedDifferencesFunction import DivDiff
 from ErrorFunction import FindError
 from ChebyshevFunction import ChebyshevFunc
-from LagrangeFunction import LagrangeFunc
-import numpy as np
-from scipy.special import j0
+from scipy.interpolate import lagrange
 
+from LagrangeFunction import LagrangeFunc
 
 a = 0
 b = 3
 h = 0.3
 E = 10 ** (-6)
-n = int((b - a) / h)
-
-X = np.linspace(a, b, n)
-Cheb_X = sorted(ChebyshevFunc(a, b, n))
-
-TF_X = TeylorFun(X, E)
-TF_Cheb = TeylorFun(Cheb_X, E)
-
-Lagrange = LagrangeFunc(X, Cheb_X, TF_X, n)
-Lagrange_Cheb = LagrangeFunc(X, Cheb_X, TF_Cheb, n)
-
-Error = FindError(X, Lagrange, n)
-Error_Cheb = FindError(X, Lagrange_Cheb, n)
-
-print(f"n: {n}")
-
-print(f"X: \n{X}, {len(X)}\n")
-print(f"Корни Чебышева: \n{Cheb_X}, {len(Cheb_X)}\n")
-
-print(f"Ряд Тейлора для X: \n{TF_X}, {len(TF_X)}\n")
-print(f"Ряд Тейлора для Cheb_X: \n{TF_Cheb}, {len(TF_Cheb)}\n")
-
-print(f"Значения Лагранжа: \n{Lagrange}\n")
-print(f"Значения Лагранжа для Чебышева: \n{Lagrange_Cheb}\n")
-
-print(f"Макисмальная ошибка:\n{Error}\n")
-print(f"Макисмальная ошибка для Чебышева:\n {Error_Cheb}\n")
-
-print(f"Истинные значения функции: \n{j0(X)} ")
+N = int((b - a) / h)
 
 
-# print(f"Таблица разделенных разностей:")
-# for d in DD:
-# print(d)
+def max_error(a, b, num_points=1000):
+    # Вычисление максимальной погрешности на отрезке
+    x_test = np.linspace(a, b, num_points)
+    return np.max(np.abs(TeylorFun(x_test, E) - j0(x_test)))
+
+
+n_range = range(2, N + 1)
+uniform_errors = []
+chebyshev_errors = []
+
+
+X_true = np.linspace(a, b, N + 1)
+Y_true = TeylorFun(np.linspace(a, b, N + 1), E)
+
+
+for n in n_range:
+    # Равномерные узлы
+    X = np.linspace(a, b, n + 1)
+    Y = TeylorFun(X, E)
+    Lagr = np.array([LagrangeFunc(X, Y, x) for x in X_true])
+    uniform_errors.append(np.max(np.abs(Y_true - Lagr)))
+
+    # Узлы Чебышева
+    X_cheb = ChebyshevFunc(a, b, n + 1)
+    Y_cheb = TeylorFun(X_cheb, E)
+    Lagr_cheb = np.array([LagrangeFunc(X_cheb, Y_cheb, x) for x in X_true])
+    chebyshev_errors.append(np.max(np.abs(Y_true - Lagr_cheb)))
+
+
+# Таблица значений
+print("n\tРавномерные узлы\tУзлы Чебышева")
+for i, n in enumerate(n_range):
+    print(f"{n}\t{uniform_errors[i]:.4e}\t\t{chebyshev_errors[i]:.4e}")
+
+
+# График зависимости погрешности от n
+plt.figure(figsize=(10, 6))
+plt.plot(n_range, uniform_errors, "b-o", label="Равномерные узлы")
+plt.plot(n_range, chebyshev_errors, "r-s", label="Узлы Чебышева")
+plt.xlabel("Количество узлов интерполяции (n)")
+plt.ylabel("Максимальная погрешность")
+plt.title(f"Зависимость погрешности интерполяции от количества узлов на [{a}, {b}]")
+plt.legend()
+plt.grid(True)
+plt.show()

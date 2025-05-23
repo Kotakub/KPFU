@@ -18,8 +18,10 @@ def TeylorFun(X, E):
             part1 *= -1
             part2 *= x**2 / 4
             factorial *= n
-        Y_row.append([round(y, 4), n])
-    return Y_row
+        # Y_row.append([round(y, 4), n])
+        Y_row.append(y)
+
+    return np.array(Y_row)
 
 
 # def TeylorFun(X, E):

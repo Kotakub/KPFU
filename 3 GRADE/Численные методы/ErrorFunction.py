@@ -5,7 +5,8 @@ import numpy as np
 from scipy.special import j0
 
 
-def FindError(X, Lagr, n):
+def FindError(X, Lagr):
+    n = len(X)
     error = 0.0
     for i in range(n):
         true_val = j0(X[i])  # Функция для точного вычисления J0

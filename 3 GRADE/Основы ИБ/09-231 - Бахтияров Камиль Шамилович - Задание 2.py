@@ -110,24 +110,6 @@ def getNumTokenbytes(k, odd=False):
             num += 1
     return num
 
-    if k <= 1:
-        raise ValueError("k должно быть > 1")
-
-    l = math.ceil(k / 8)
-    num = int.from_bytes(secrets.token_bytes(l), byteorder="big")
-    num %= 2**k
-
-    if num < (2 ** (k - 1)):
-        num += 2 ** (k - 1)
-
-    b = (2**k) - 1
-    if num % 2 == 0 and odd:
-        if num + 1 > b:
-            num -= 1
-        else:
-            num += 1
-    return num
-
 
 # Функции с побитовыми операциями
 

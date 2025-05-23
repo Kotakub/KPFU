@@ -1,9 +1,16 @@
-def LagrangeFunc(X, Cheb_X, TF_Cheb, n):
-    result: float = 0.0
+import numpy as np
+
+
+def LagrangeFunc(X, Y, x):
+    Lagr = []
+
+    result = 0.0
+    n = len(X)
     for i in range(n):
-        TT = 1.0
+        term = Y[i]
         for j in range(n):
             if i != j:
-                TT *= (X - Cheb_X[j]) / (Cheb_X[i] - Cheb_X[j])
-        result += TT * TF_Cheb[i][0]
+                term *= (x - X[j]) / (X[i] - X[j])
+        result += term
+
     return result
