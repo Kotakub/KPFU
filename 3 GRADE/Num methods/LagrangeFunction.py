@@ -2,7 +2,6 @@ import numpy as np
 
 
 def LagrangeFunc(X, Y, x):
-    Lagr = []
 
     result = 0.0
     n = len(X)
