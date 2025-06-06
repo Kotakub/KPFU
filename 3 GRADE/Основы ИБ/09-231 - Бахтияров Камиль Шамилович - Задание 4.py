@@ -15,7 +15,7 @@ def mod_inverse(a, m):
     """Нахождение обратного элемента по модулю с помощью расширенного алгоритма Евклида"""
     g, x, y = extended_gcd(a, m)
     if g != 1:
-        return None  # Обратный элемент не существует
+        return None
     else:
         return x % m
 
@@ -132,7 +132,7 @@ def decrypt_string(ciphertext, private_key):
 
 
 # Генерация ключей
-key_bit = 60
+key_bit = 64
 public_key, private_key = generate_keys(key_bit)
 
 # Шифрование и расшифрование числа
