@@ -1,11 +1,14 @@
 import numpy as np
+
 from scipy.special import j0
 from tabulate import tabulate
 
+from TeylorFunction import TeylorFun
+
 
 # Определяем функцию для интегрирования (ядро интеграла Бесселя)
-def integrand(t, x):
-    return np.cos(x * np.sin(t)) / np.pi
+def phi(t, x):
+    return np.cos(x * np.cos(t))
 
 
 # Методы численного интегрирования
@@ -57,7 +60,7 @@ def simpson(f, a, b, N, x):
 def gauss_quadrature(f, a, b, N, x):
     h = (b - a) / N
     integral = 0.0
-    sqrt3 = 1 / np.sqrt(3)
+    sqrt3 = float(1 / np.sqrt(3))
     for i in range(N):
         z1 = a + i * h + h / 2 * (1 - sqrt3)
         z2 = a + i * h + h / 2 * (1 + sqrt3)
@@ -66,7 +69,7 @@ def gauss_quadrature(f, a, b, N, x):
 
 
 # Функция для вычисления интеграла с заданной точностью
-def compute_integral(method, f, a, b, x, e=1e-4, max_iter=20):
+def compute_integral(method, f, a, b, x, e, max_iter=200):
     N = 1
     integral_prev = method(f, a, b, N, x)
 
@@ -89,7 +92,7 @@ h = 0.3
 E = [1e-4, 1e-6]  # Требуемые точности
 N = int((b - a) / h)
 
-x_values = np.linspace(a, b, N + 1)
+X = np.linspace(a, b, N + 1)
 
 
 # Создаем словарь методов
@@ -103,11 +106,12 @@ methods = {
 }
 
 # Вычисляем "точные" значения с помощью scipy
-exact_values = [j0(x) for x in x_values]
+
 
 for e in E:
     print(f"\nРезультаты для ε = {e}")
 
+    exact_values = TeylorFun(X, e)
     # Создаем таблицы для каждого метода
     for method_name, method in methods.items():
         print(f"\nМетод: {method_name}")
@@ -115,8 +119,8 @@ for e in E:
         table = []
         headers = ["x", "S(x)", "N", "error"]
 
-        for i, x in enumerate(x_values):
-            integral, N = compute_integral(method, integrand, a, b, x, e)
+        for i, x in enumerate(X):
+            integral, N = compute_integral(method, phi, a, b, x, e)
             error = abs(integral - exact_values[i])
             table.append([x, integral, N, error])
 
@@ -136,10 +140,10 @@ for e in E:
         "Гаусса",
     ]
 
-    for i, x in enumerate(x_values):
+    for i, x in enumerate(X):
         row = [x]
         for method_name, method in methods.items():
-            integral, _ = compute_integral(method, integrand, a, b, x, e)
+            integral, _ = compute_integral(method, phi, a, b, x, e)
             error = abs(integral - exact_values[i])
             row.append(f"{error:.2e}")
         comparison_table.append(row)

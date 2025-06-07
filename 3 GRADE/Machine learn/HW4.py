@@ -3,23 +3,23 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import auc
 
 # Параметры распределений
-mu_0 = 175  # средний рост футболистов
-mu_1 = 195  # средний рост баскетболистов
+mu_0 = 175  # футболистs
+mu_1 = 195  # баскетболистs
 sigma_0 = 7  # стандартное отклонение для футболистов
 sigma_1 = 8  # стандартное отклонение для баскетболистов
-n = 1000  # количество образцов каждого класса
+n = 1000
 
-# Генерация данных
+
 football_heights = np.random.normal(mu_0, sigma_0, n)
 basketball_heights = np.random.normal(mu_1, sigma_1, n)
 
-# Создаем объединенный набор данных с метками (0 - футболист, 1 - баскетболист)
+
 X = np.concatenate([football_heights, basketball_heights])
 Y = np.concatenate([np.zeros(n), np.ones(n)])
 
 
 # Функции для вычисления метрик
-def binary_metrics(y_true, y_pred):
+def binary_metrics(y_true, y_pred, t):
     TP = np.sum((y_pred == 1) & (y_true == 1))
     TN = np.sum((y_pred == 0) & (y_true == 0))
     FP = np.sum((y_pred == 1) & (y_true == 0))
@@ -44,10 +44,11 @@ def binary_metrics(y_true, y_pred):
     else:
         f1 = 0
 
-    alpha = FP / (TN + FP)  # ошибка 1-го рода (False Positive Rate)
-    beta = FN / (TP + FN)  # ошибка 2-го рода (False Negative Rate)
+    alpha = FP / (TN + FP)
+    beta = FN / (TP + FN)
 
     return {
+        "t": t,
         "TP": TP,
         "TN": TN,
         "FP": FP,
@@ -61,53 +62,41 @@ def binary_metrics(y_true, y_pred):
     }
 
 
-# Построение ROC кривой
-def plot_roc_curve(X, y, max_threshold=250):
-    thresholds = np.linspace(0, max_threshold, 1000)
-    tpr = []  # True Positive Rate (Recall)
-    fpr = []  # False Positive Rate
+T = 250
 
-    best_accuracy = 0
-    best_threshold = 0
-    best_metrics = None
+tpr = []
+fpr = []
 
-    for th in thresholds:
-        y_pred = (X >= th).astype(int)
-        metrics = binary_metrics(y, y_pred)
+best_accuracy = 0
+best_metrics = {}
 
-        tpr.append(metrics["Recall"])
-        fpr.append(metrics["Alpha"])
+for t in range(T):
+    y_pred = (X >= t).astype(int)
+    metrics = binary_metrics(Y, y_pred, t)
 
-        if metrics["Accuracy"] > best_accuracy:
-            best_accuracy = metrics["Accuracy"]
-            best_threshold = th
-            best_metrics = metrics
+    tpr.append(metrics["Recall"])
+    fpr.append(metrics["Alpha"])
 
-    # Вычисляем AUC (Area Under Curve)
-    roc_auc = auc(fpr, tpr)
+    if metrics["Accuracy"] > best_accuracy:
+        best_accuracy = metrics["Accuracy"]
+        best_metrics = metrics
 
-    print(f"Площадь под ROC кривой (AUC): {roc_auc:.4f}")
-    print("Метрики для порога с максимальной Accuracy:")
-    print(f"Порог: {best_threshold:.2f}")
-    for key, value in best_metrics.items():
-        print(f"{key}: {value:.4f}")
+roc_auc = auc(fpr, tpr)
 
-    # Построение графика
-    plt.figure(figsize=(8, 6))
-    plt.plot(
-        fpr, tpr, color="darkorange", lw=2, label=f"ROC curve (AUC = {roc_auc:.2f})"
-    )
-    plt.plot([0, 1], [0, 1], color="navy", lw=2, linestyle="--")
-    plt.xlim([0.0, 1.0])
-    plt.ylim([0.0, 1.05])
-    plt.xlabel("False Positive Rate (Alpha)")
-    plt.ylabel("True Positive Rate (Recall)")
-    plt.title("Receiver Operating Characteristic (ROC) Curve")
-    plt.legend(loc="lower right")
-    plt.show()
+print(f"Площадь под ROC кривой (AUC): {roc_auc:.4f}")
+print("Метрики для порога с максимальной Accuracy:")
+print(f"Порог: {best_metrics["t"]:.2f}")
+for key, value in best_metrics.items():
+    print(f"{key}: {value:.4f}")
 
-    return best_threshold, best_metrics
-
-
-# Запускаем анализ
-best_threshold, best_metrics = plot_roc_curve(X, Y, max_threshold=250)
+# Построение графика
+plt.figure(figsize=(8, 6))
+plt.plot(fpr, tpr, color="darkorange", lw=2, label=f"ROC curve (AUC = {roc_auc:.2f})")
+plt.plot([0, 1], [0, 1], color="navy", lw=2, linestyle="--")
+plt.xlim([0.0, 1.0])
+plt.ylim([0.0, 1.05])
+plt.xlabel("False Positive Rate (Alpha)")
+plt.ylabel("True Positive Rate (Recall)")
+plt.title("Receiver Operating Characteristic (ROC) Curve")
+plt.legend(loc="lower right")
+plt.show()
