@@ -1,19 +1,28 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.interpolate import lagrange
+
+from math import cos, pi, sqrt
 from scipy.special import j0
 
 
-a = 0
-b = 3
-h = 0.3
-E = [1e-4, 1e-6]  # Требуемые точности
-N = int((b - a) / h)
-
-X = np.linspace(a, b, N + 1)
-Y = j0(X)
+def integrand(t):
+    return np.cos(3 * np.cos(t))
 
 
-plt.figure(figsize=(12, 6))
-plt.plot(X, Y, "k-", linewidth=2, label="Точное значение (scipy.j0)")
-plt.show()
+def plot_results(X, values, name):
+    """Визуализация результатов"""
+    plt.figure(figsize=(10, 6))
+    plt.plot(X, values, "bo-", label=f"Метод {name}")
+    plt.plot(X, j0(X), "ro--", label="j0")
+    plt.title(f"Функция Бесселя J0(x), вычисленная методом {name}")
+    plt.xlabel("x")
+    plt.ylabel("J0(x)")
+    plt.grid(True)
+    plt.legend()
+    plt.show()
+
+
+T = np.linspace(0, pi, 100)
+Y = integrand(T)
+
+plot_results(T, Y, "dasd")
