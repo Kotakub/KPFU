@@ -7,11 +7,10 @@ import seaborn as sns
 
 
 class SoftmaxRegression:
-    def __init__(self, n_classes, n_features, learning_rate=0.01, random_seed=None):
+    def __init__(self, n_classes, n_features, learning_rate=0.01):
         self.n_classes = n_classes
         self.n_features = n_features
         self.learning_rate = learning_rate
-        self.random_seed = random_seed
         self.W = None
         self.b = None
         self.loss_history = []
@@ -19,8 +18,6 @@ class SoftmaxRegression:
         self.val_acc_history = []
 
     def _init_params(self):
-        if self.random_seed is not None:
-            np.random.seed(self.random_seed)
         # Инициализация весов небольшими случайными значениями
         self.W = np.random.randn(self.n_classes, self.n_features) * 0.01
         self.b = np.zeros((self.n_classes, 1))
