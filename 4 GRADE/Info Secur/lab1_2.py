@@ -10,7 +10,7 @@ class App:
         self.root.geometry("700x700")
 
         # UTF-8 диапазоны для разных языков
-        self.utf8_ranges = {
+        self.lang_ranges = {
             "ru": [
                 (1025, 1025),  # Ё
                 (1040, 1071),  # Русские заглавные буквы (А-Я)
@@ -31,7 +31,7 @@ class App:
             "en": "etaoinshrdlcumwfgypbvkjxqz",
         }
 
-        self.current_ranges = self.utf8_ranges["ru"]
+        self.current_ranges = self.lang_ranges["ru"]
         self.language_var = tk.StringVar(value="ru")
         self.alphabet_chars = []
         self.update_alphabet()
@@ -94,11 +94,11 @@ class App:
         ttk.Label(input_frame, text="Ключ для шифра Цезаря:").grid(
             row=5, column=0, columnspan=2, sticky=tk.W, pady=(10, 5)
         )
-        self.entry_shift = ttk.Entry(input_frame, width=20)
-        self.entry_shift.grid(row=6, column=0, columnspan=2, sticky=tk.W, pady=(0, 10))
+        self.entry_step = ttk.Entry(input_frame, width=20)
+        self.entry_step.grid(row=6, column=0, columnspan=2, sticky=tk.W, pady=(0, 10))
 
-        vcmd_shift = (self.root.register(self.validate_shift), "%P")
-        self.entry_shift.configure(validate="key", validatecommand=vcmd_shift)
+        vcmd_step = (self.root.register(self.validate_step), "%P")
+        self.entry_step.configure(validate="key", validatecommand=vcmd_step)
 
         encrypt_button = ttk.Button(
             input_frame, text="Зашифровать", command=self.encrypt_data
@@ -147,10 +147,10 @@ class App:
         ttk.Label(output_frame, text="Предполагаемый ключ:").grid(
             row=5, column=0, sticky=tk.W, pady=(10, 5)
         )
-        self.output_shift_guess = tk.Text(
+        self.output_step_guess = tk.Text(
             output_frame, height=1, width=60, state="disabled"
         )
-        self.output_shift_guess.grid(row=6, column=0, sticky=(tk.W, tk.E), pady=(0, 10))
+        self.output_step_guess.grid(row=6, column=0, sticky=(tk.W, tk.E), pady=(0, 10))
 
         # Настройка растягивания
         self.root.columnconfigure(0, weight=1)
@@ -190,15 +190,15 @@ class App:
 
     # Валидация текста
 
-    def validate_shift(self, value):
+    def validate_step(self, value):
         """Валидация поля сдвига с ограничением диапазона"""
         if value == "" or value == "-":
             return True
         try:
-            shift = int(value)
+            step = int(value)
             # Ограничиваем ключ диапазоном [-alphabet_size, alphabet_size]
-            if -self.alphabet_size <= shift <= self.alphabet_size:
-                return True
+            # if -2147483648 <= step <= 21474836470:
+            return True
             return False
         except ValueError:
             return False
@@ -218,7 +218,7 @@ class App:
     def change_language(self, event):
         """Изменение языка алфавита"""
         language = self.language_var.get()
-        self.current_ranges = self.utf8_ranges[language]
+        self.current_ranges = self.lang_ranges[language]
         self.update_alphabet()
 
         self.entry_text.delete(0, tk.END)
@@ -261,7 +261,7 @@ class App:
 
     # Шифрование, Дешифрование и Взлом
 
-    def caesar_cipher(self, text, shift, mode="encrypt"):
+    def caesar_cipher(self, text, step, mode="encrypt"):
         """Шифр Цезаря с использованием массива символов"""
         result = ""
 
@@ -270,9 +270,9 @@ class App:
                 original_index = self.alphabet_chars.index(char)
 
                 if mode == "encrypt":
-                    new_index = (original_index + shift) % self.alphabet_size
+                    new_index = (original_index + step) % self.alphabet_size
                 else:
-                    new_index = (original_index - shift) % self.alphabet_size
+                    new_index = (original_index - step) % self.alphabet_size
 
                 result += self.alphabet_chars[new_index]
             else:
@@ -283,46 +283,44 @@ class App:
     def encrypt_data(self):
         """Шифрование текста"""
         input_text = self.entry_text.get()
-        shift_text = self.entry_shift.get()
+        step_text = self.entry_step.get()
 
         if not input_text:
             messagebox.showerror("Ошибка", "Введите текст для шифрования!")
             return
 
-        if not shift_text:
-            messagebox.showerror("Ошибка", "Введите сдвиг!")
+        if not step_text:
+            messagebox.showerror("Ошибка", "Введите ключ!")
             return
 
         try:
-            shift = int(shift_text)
-            # Нормализуем ключ в пределах алфавита
-            shift = shift % self.alphabet_size
-            encrypted_text = self.caesar_cipher(input_text, shift, "encrypt")
+            step = int(step_text)
+            step = step % self.alphabet_size
+            encrypted_text = self.caesar_cipher(input_text, step, "encrypt")
             self.set_output_encrypted(encrypted_text)
         except ValueError:
-            messagebox.showerror("Ошибка", "Некорректный сдвиг!")
+            messagebox.showerror("Ошибка", "Некорректный ключ!")
 
     def decrypt_with_key(self):
         """Дешифрование с использованием введенного ключа"""
         encrypted_text = self.get_output_encrypted()
-        shift_text = self.entry_shift.get()
+        step_text = self.entry_step.get()
 
         if not encrypted_text:
             messagebox.showerror("Ошибка", "Нет зашифрованного текста для дешифровки!")
             return
 
-        if not shift_text:
+        if not step_text:
             messagebox.showerror("Ошибка", "Введите ключ для дешифрования!")
             return
 
         try:
-            shift = int(shift_text)
-            # Нормализуем ключ в пределах алфавита
-            shift = shift % self.alphabet_size
-            decrypted_text = self.caesar_cipher(encrypted_text, shift, "decrypt")
+            step = int(step_text)
+            step = step % self.alphabet_size
+            decrypted_text = self.caesar_cipher(encrypted_text, step, "decrypt")
 
             self.set_output_decrypted(decrypted_text)
-            self.set_output_shift_guess(f"Использован ключ: {shift}")
+            self.set_output_step_guess(f"Использован ключ: {step}")
 
         except ValueError:
             messagebox.showerror("Ошибка", "Некорректный ключ!")
@@ -335,16 +333,16 @@ class App:
             messagebox.showerror("Ошибка", "Нет зашифрованного текста для взлома!")
             return
 
-        # Находим наиболее вероятный сдвиг
-        best_shift = self.find_best_shift(encrypted_text)
+        # Находим сдвиг
+        best_step = self.find_step(encrypted_text)
 
-        # Дешифруем с найденным сдвигом
-        decrypted_text = self.caesar_cipher(encrypted_text, best_shift, "decrypt")
+        # Дешифруем
+        decrypted_text = self.caesar_cipher(encrypted_text, best_step, "decrypt")
 
         self.set_output_decrypted(decrypted_text)
-        self.set_output_shift_guess(f"Предполагаемый ключ: {best_shift}")
+        self.set_output_step_guess(f"Предполагаемый ключ: {best_step}")
 
-    def find_best_shift(self, text):
+    def find_step(self, text):
         """Находит наиболее вероятный сдвиг методом частотного анализа"""
         # Фильтруем только символы алфавита (без пробелов и других символов)
         text_chars = [char for char in text if char in self.alphabet_chars]
@@ -362,17 +360,16 @@ class App:
 
         # Определяем ожидаемый самый частый символ для текущего языка
         language = self.language_var.get()
-        expected_char = self.frequent_chars[language][0]
-        expected_index = self.alphabet_chars.index(expected_char)
+        freq_char = self.frequent_chars[language][0]
+        freq_index = self.alphabet_chars.index(freq_char)
 
         # Вычисляем сдвиг
-        shift = most_common_index - expected_index
+        step = most_common_index - freq_index
 
-        # Нормализуем сдвиг
-        if shift < 0:
-            shift += self.alphabet_size
+        if step < 0:
+            step += self.alphabet_size
 
-        return shift % self.alphabet_size
+        return step % self.alphabet_size
 
     # Управление интерфейсом
 
@@ -431,11 +428,11 @@ class App:
         self.output_decrypted.insert(1.0, text)
         self.output_decrypted.config(state="disabled")
 
-    def set_output_shift_guess(self, text):
-        self.output_shift_guess.config(state="normal")
-        self.output_shift_guess.delete(1.0, tk.END)
-        self.output_shift_guess.insert(1.0, text)
-        self.output_shift_guess.config(state="disabled")
+    def set_output_step_guess(self, text):
+        self.output_step_guess.config(state="normal")
+        self.output_step_guess.delete(1.0, tk.END)
+        self.output_step_guess.insert(1.0, text)
+        self.output_step_guess.config(state="disabled")
 
 
 def main():
