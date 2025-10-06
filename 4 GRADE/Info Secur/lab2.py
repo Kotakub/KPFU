@@ -24,7 +24,11 @@ class App:
                 (48, 57),  # Цифры 0-9
             ],
         }
-
+        # Частотные символы для разных языков
+        self.frequent_chars = {
+            "ru": "оеаинтсрвлкмдпуяыьгзбчйхжшюцщэфъ",
+            "en": "etaoinshrdlcumwfgypbvkjxqz",
+        }
         # Ожидаемые индексы совпадений для разных языков
         self.expected_ic = {"ru": 0.0553, "en": 0.065}
 
@@ -195,6 +199,8 @@ class App:
         for char in value:
             if char not in self.alphabet_chars:
                 return False
+        if len(value) > 20:
+            return False
         return True
 
     def validate_text(self, value):
@@ -217,6 +223,9 @@ class App:
 
         self.entry_text.delete(0, tk.END)
         self.entry_key.delete(0, tk.END)
+        self.output_encrypted.delete(0, tk.END)
+        self.output_decrypted.delete(0, tk.END)
+        self.output_key_guess.delete(0, tk.END)
         self.file_path_var.set("")
 
         messagebox.showinfo(
@@ -273,8 +282,6 @@ class App:
                     new_index = (text_index - key_index) % self.alphabet_size
 
                 result += self.alphabet_chars[new_index]
-            else:
-                result += char
 
         return result
 
@@ -329,7 +336,7 @@ class App:
         decrypted_text = self.vigenere_cipher(encrypted_text, key, "decrypt")
 
         self.set_output_decrypted(decrypted_text)
-        self.set_output_key_guess(f"Предполагаемый ключ: {key} (длина: {key_length})")
+        self.set_output_key_guess(f"{key} (длина: {len(key)})")
 
     def index_of_coincidence(self, text):
         """Вычисляет индекс совпадений для текста"""
@@ -348,7 +355,7 @@ class App:
 
     def find_key_length(self, text):
         """Находит длину ключа методом индекса совпадений"""
-        max_key_length = 20  # Максимальная предполагаемая длина ключа
+        max_key_length = 20  # Максимальная длина ключа
         best_length = 1
         best_ic_diff = float("inf")
 
@@ -369,6 +376,7 @@ class App:
             ic_diff = abs(avg_ic - expected)
 
             if ic_diff < best_ic_diff:
+                print(f"{key_len=}, {best_ic_diff=}")
                 best_ic_diff = ic_diff
                 best_length = key_len
 
@@ -403,6 +411,11 @@ class App:
                 key += self.alphabet_chars[
                     0
                 ]  # Если группа пустая, используем первый символ
+
+        for i in range(1, len(key) + 1):
+            part = key[:i]
+            if key.count(part) * len(part) == len(key):
+                return key[:i]
 
         return key
 
