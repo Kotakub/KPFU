@@ -121,7 +121,7 @@ def use_hysteresis(image: Image, Thigh: int = 100, Tlow: int = 200):
 
 
 if __name__ == "__main__":
-    original_image = np.array(Image.open("4 GRADE/Files/Аудитория.jpg"))
+    original_image = np.array(Image.open("4 GRADE/Files/scary_kitty.jpg"))
 
     # 0. Перевести изображение в полутоновое
     bicolor_image = get_bicolor_image(image=original_image)

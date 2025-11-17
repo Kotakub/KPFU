@@ -63,7 +63,8 @@ def get_blurred_image(image: Image, filterSize: int, dispersion: int = None):
     padded_image = np.pad(image, filterSize // 2, "reflect")
     blurred_image = np.zeros_like(image, dtype=np.float32)
 
-    Y, X = image.shape
+    # print(image.shape[0], image.shape[1])
+    Y, X = image.shape[0], image.shape[1]
     for y in range(Y):
         for x in range(X):
             region = padded_image[y : y + filterSize, x : x + filterSize]

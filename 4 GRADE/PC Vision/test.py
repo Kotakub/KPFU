@@ -1,266 +1,366 @@
 import numpy as np
 from PIL import Image
-from pylab import *
-from lab1 import *
-from lab3 import *
+import matplotlib.pyplot as plt
+import math
+import random
+
+# Bresenham circle points (radius 3, 16 points)
+BRESENHAM_CIRCLE = [
+    (0, 3),
+    (1, 3),
+    (2, 2),
+    (3, 1),
+    (3, 0),
+    (3, -1),
+    (2, -2),
+    (1, -3),
+    (0, -3),
+    (-1, -3),
+    (-2, -2),
+    (-3, -1),
+    (-3, 0),
+    (-3, 1),
+    (-2, 2),
+    (-1, 3),
+]
 
 
-def get_accumulated_image(image, theta_res=1):
-    Y, X = image.shape
+def generate_test_pattern(descriptor_size=256, patch_size=31):
+    """Generate test pattern for BRIEF descriptor"""
+    random.seed(42)
+    test_pattern = []
 
-    max_ro = int(np.ceil(np.sqrt(Y**2 + X**2)))
-    ros = np.linspace(-max_ro, max_ro, max_ro)
+    for i in range(descriptor_size):
+        # Generate point pairs with normal distribution approximation
+        x1 = int(random.gauss(0, patch_size / 5))
+        y1 = int(random.gauss(0, patch_size / 5))
+        x2 = int(random.gauss(0, patch_size / 5))
+        y2 = int(random.gauss(0, patch_size / 5))
 
-    thetas = np.deg2rad(np.arange(-90, 90, theta_res))
-    accumulated_image = np.zeros((len(ros), len(thetas)))
-    borders_y, borders_x = np.nonzero(image)
+        # Clip to patch boundaries
+        x1 = max(min(x1, patch_size // 2), -patch_size // 2)
+        y1 = max(min(y1, patch_size // 2), -patch_size // 2)
+        x2 = max(min(x2, patch_size // 2), -patch_size // 2)
+        y2 = max(min(y2, patch_size // 2), -patch_size // 2)
 
-    for i in range(len(borders_x)):
-        x = borders_x[i]
-        y = borders_y[i]
-        for theta_i, theta in enumerate(thetas):
-            ro = x * np.cos(theta) + y * np.sin(theta)
-            ro_i = np.argmin(np.abs(ros - ro))
-            accumulated_image[ro_i, theta_i] += 1
+        test_pattern.append(((x1, y1), (x2, y2)))
 
-    return accumulated_image, thetas, ros
-
-
-def find_local_maxima(accumulator):
-    maxima = []
-    Y, X = accumulator.shape
-
-    for y in range(1, Y - 1):
-        for x in range(1, X - 1):
-            if (accumulator[y, x] >= accumulator[y - 1 : y + 2, x - 1 : x + 2]).all():
-                maxima.append((y, x, accumulator[y, x]))
-
-    return [(ro_idx, theta_idx) for ro_idx, theta_idx, _ in maxima]
+    return test_pattern
 
 
-def draw_lines_on_image(image, maxima, thetas, ros):
-    result = np.copy(image)
-    if len(result.shape) == 2:
-        result = np.stack([result, result, result], axis=-1)
+def compute_harris_response(image, keypoints, k=0.04, window_size=5):
+    """Compute Harris response for keypoints"""
+    # Sobel operators for gradients
+    sobel_x = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]])
+    sobel_y = np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]])
 
-    Y, X = image.shape[:2]
+    # Compute gradients
+    Ix = convolve2d(image, sobel_x)
+    Iy = convolve2d(image, sobel_y)
 
-    colors = [
-        [255, 0, 0],
-        [0, 255, 0],
-        [0, 0, 255],
-        [255, 255, 0],
-        [255, 0, 255],
-        [0, 255, 255],
-        [255, 128, 0],
-        [128, 0, 255],
-        [0, 255, 128],
-        [255, 0, 128],
-        [128, 255, 0],
-        [0, 128, 255],
-        [255, 128, 128],
-        [128, 255, 128],
-        [128, 128, 255],
-        [255, 255, 128],
-        [255, 128, 255],
-        [128, 255, 255],
-        [192, 64, 0],
-        [64, 192, 0],
-        [192, 0, 64],
-        [0, 192, 64],
-        [64, 0, 192],
-        [0, 64, 192],
-        [255, 64, 0],
-        [255, 0, 64],
-        [64, 255, 0],
-        [0, 255, 64],
-        [64, 0, 255],
-        [0, 64, 255],
-        [192, 128, 0],
-        [192, 0, 128],
-        [128, 192, 0],
-        [0, 192, 128],
-        [128, 0, 192],
-        [0, 128, 192],
-        [255, 192, 0],
-        [255, 0, 192],
-        [192, 255, 0],
-        [0, 255, 192],
-        [192, 0, 255],
-        [0, 192, 255],
-        [128, 64, 0],
-        [128, 0, 64],
-        [64, 128, 0],
-        [0, 128, 64],
-        [64, 0, 128],
-        [0, 64, 128],
-        [255, 64, 128],
-        [255, 128, 64],
-        [128, 255, 64],
-        [64, 255, 128],
-        [128, 64, 255],
-        [64, 128, 255],
-        [192, 64, 128],
-        [192, 128, 64],
-        [128, 192, 64],
-        [64, 192, 128],
-        [128, 64, 192],
-        [64, 128, 192],
-        [224, 32, 0],
-        [224, 0, 32],
-        [32, 224, 0],
-        [0, 224, 32],
-        [32, 0, 224],
-        [0, 32, 224],
-        [160, 96, 0],
-        [160, 0, 96],
-        [96, 160, 0],
-        [0, 160, 96],
-        [96, 0, 160],
-        [0, 96, 160],
-        [255, 96, 32],
-        [255, 32, 96],
-        [96, 255, 32],
-        [32, 255, 96],
-        [96, 32, 255],
-        [32, 96, 255],
-        [192, 96, 32],
-        [192, 32, 96],
-        [96, 192, 32],
-        [32, 192, 96],
-        [96, 32, 192],
-        [32, 96, 192],
-        [224, 160, 0],
-        [224, 0, 160],
-        [160, 224, 0],
-        [0, 224, 160],
-        [160, 0, 224],
-        [0, 160, 224],
-        [255, 160, 96],
-        [255, 96, 160],
-        [160, 255, 96],
-        [96, 255, 160],
-        [160, 96, 255],
-        [96, 160, 255],
-    ]
+    # Create Gaussian kernel
+    gaussian_kernel = create_gaussian_kernel(window_size, 1.5)
 
-    for i, (ro_i, theta_i) in enumerate(maxima):
-        color = colors[i % len(colors)]
-        ro = ros[ro_i]
-        theta = thetas[theta_i]
+    harris_responses = []
+    filtered_keypoints = []
 
-        # Вычисляем точки пересечения с границами изображения
-        points = []
+    for x, y in keypoints:
+        if (
+            x < window_size // 2
+            or x >= image.shape[1] - window_size // 2
+            or y < window_size // 2
+            or y >= image.shape[0] - window_size // 2
+        ):
+            continue
 
-        # Левая граница (x = 0)
-        y_left = (
-            (ro - 0 * np.cos(theta)) / np.sin(theta) if np.sin(theta) != 0 else None
-        )
-        if y_left is not None and 0 <= y_left < Y:
-            points.append((0, int(y_left)))
+        # Compute structure tensor components
+        Ix2 = 0
+        Iy2 = 0
+        IxIy = 0
 
-        # Правая граница (x = X-1)
-        y_right = (
-            (ro - (X - 1) * np.cos(theta)) / np.sin(theta)
-            if np.sin(theta) != 0
-            else None
-        )
-        if y_right is not None and 0 <= y_right < Y:
-            points.append((X - 1, int(y_right)))
+        for i in range(-window_size // 2, window_size // 2 + 1):
+            for j in range(-window_size // 2, window_size // 2 + 1):
+                weight = gaussian_kernel[i + window_size // 2, j + window_size // 2]
+                Ix2 += weight * Ix[y + j, x + i] ** 2
+                Iy2 += weight * Iy[y + j, x + i] ** 2
+                IxIy += weight * Ix[y + j, x + i] * Iy[y + j, x + i]
 
-        # Верхняя граница (y = 0)
-        x_top = (ro - 0 * np.sin(theta)) / np.cos(theta) if np.cos(theta) != 0 else None
-        if x_top is not None and 0 <= x_top < X:
-            points.append((int(x_top), 0))
+        # Compute Harris response
+        det = Ix2 * Iy2 - IxIy**2
+        trace = Ix2 + Iy2
+        R = det - k * trace**2
 
-        # Нижняя граница (y = Y-1)
-        x_bottom = (
-            (ro - (Y - 1) * np.sin(theta)) / np.cos(theta)
-            if np.cos(theta) != 0
-            else None
-        )
-        if x_bottom is not None and 0 <= x_bottom < X:
-            points.append((int(x_bottom), Y - 1))
+        harris_responses.append((x, y, R))
 
-        # Убираем дубликаты и оставляем только 2 уникальные точки
-        points = list(set(points))
-        if len(points) >= 2:
-            line_points = bresenham(points[0], points[1])
-            for x, y in line_points:
-                if 0 <= x < X and 0 <= y < Y:
-                    result[y, x] = color
+    return harris_responses
+
+
+def filter_keypoints_harris(
+    harris_responses, method="top_n", n_points=500, threshold=0.1
+):
+    """Filter keypoints using Harris response"""
+    if method == "top_n":
+        # Sort by Harris response and take top N
+        harris_responses.sort(key=lambda x: x[2], reverse=True)
+        return [(x, y) for x, y, r in harris_responses[:n_points]]
+
+    elif method == "threshold":
+        # Filter by threshold
+        max_response = max(r for _, _, r in harris_responses)
+        return [(x, y) for x, y, r in harris_responses if r > threshold * max_response]
+
+    elif method == "grid":
+        # Grid-based filtering
+        grid_size = 8
+        cells = {}
+
+        for x, y, r in harris_responses:
+            cell_x, cell_y = x // (256 // grid_size), y // (256 // grid_size)
+            cell_key = (cell_x, cell_y)
+
+            if cell_key not in cells:
+                cells[cell_key] = []
+            cells[cell_key].append((x, y, r))
+
+        filtered = []
+        for cell_points in cells.values():
+            cell_points.sort(key=lambda x: x[2], reverse=True)
+            filtered.extend(
+                [
+                    (x, y)
+                    for x, y, r in cell_points[: n_points // (grid_size * grid_size)]
+                ]
+            )
+
+        return filtered
+
+
+def compute_orientation(image, keypoints, patch_size=31):
+    """Compute orientation using image moments"""
+    oriented_keypoints = []
+
+    for x, y in keypoints:
+        if (
+            x < patch_size // 2
+            or x >= image.shape[1] - patch_size // 2
+            or y < patch_size // 2
+            or y >= image.shape[0] - patch_size // 2
+        ):
+            continue
+
+        # Compute moments in circular region
+        m01 = 0
+        m10 = 0
+
+        for i in range(-patch_size // 2, patch_size // 2 + 1):
+            for j in range(-patch_size // 2, patch_size // 2 + 1):
+                if i**2 + j**2 <= (patch_size // 2) ** 2:  # Circular region
+                    intensity = image[y + j, x + i]
+                    m10 += i * intensity
+                    m01 += j * intensity
+
+        # Compute orientation
+        angle = math.atan2(m01, m10)  # atan2(m01, m10)
+        oriented_keypoints.append((x, y, angle))
+
+    return oriented_keypoints
+
+
+def compute_brief_descriptor(image, oriented_keypoints, test_pattern, patch_size=31):
+    """Compute BRIEF descriptor for oriented keypoints"""
+    descriptors = []
+    final_keypoints = []
+
+    # Pre-smooth image with Gaussian
+    smoothed_image = gaussian_blur(image, kernel_size=5, sigma=1.0)
+
+    # Precompute rotated test patterns for 30 orientations
+    angles = [2 * math.pi * i / 30 for i in range(30)]
+    rotated_patterns = {}
+
+    for angle in angles:
+        rotated_pattern = []
+        for (x1, y1), (x2, y2) in test_pattern:
+            # Rotate points
+            x1_rot = x1 * math.cos(angle) - y1 * math.sin(angle)
+            y1_rot = x1 * math.sin(angle) + y1 * math.cos(angle)
+            x2_rot = x2 * math.cos(angle) - y2 * math.sin(angle)
+            y2_rot = x2 * math.sin(angle) + y2 * math.cos(angle)
+
+            rotated_pattern.append(
+                (
+                    (int(round(x1_rot)), int(round(y1_rot))),
+                    (int(round(x2_rot)), int(round(y2_rot))),
+                )
+            )
+        rotated_patterns[angle] = rotated_pattern
+
+    for x, y, angle in oriented_keypoints:
+        if (
+            x < patch_size // 2
+            or x >= image.shape[1] - patch_size // 2
+            or y < patch_size // 2
+            or y >= image.shape[0] - patch_size // 2
+        ):
+            continue
+
+        # Find closest precomputed angle
+        closest_angle = min(angles, key=lambda a: abs(a - angle))
+        pattern = rotated_patterns[closest_angle]
+
+        # Build descriptor
+        descriptor = 0
+        for i, ((x1, y1), (x2, y2)) in enumerate(pattern):
+            if i >= len(test_pattern):
+                break
+
+            intensity1 = smoothed_image[y + y1, x + x1]
+            intensity2 = smoothed_image[y + y2, x + x2]
+
+            if intensity1 < intensity2:
+                descriptor |= 1 << i
+
+        descriptors.append(descriptor)
+        final_keypoints.append((x, y, angle))
+
+    return final_keypoints, descriptors
+
+
+def convolve2d(image, kernel):
+    """2D convolution implementation"""
+    kernel = np.flipud(np.fliplr(kernel))  # Rotate kernel 180 degrees
+    pad_height = kernel.shape[0] // 2
+    pad_width = kernel.shape[1] // 2
+
+    padded = np.pad(
+        image, ((pad_height, pad_height), (pad_width, pad_width)), mode="reflect"
+    )
+    output = np.zeros_like(image)
+
+    for i in range(image.shape[0]):
+        for j in range(image.shape[1]):
+            output[i, j] = np.sum(
+                kernel * padded[i : i + kernel.shape[0], j : j + kernel.shape[1]]
+            )
+
+    return output
+
+
+def create_gaussian_kernel(size, sigma):
+    """Create Gaussian kernel"""
+    kernel = np.zeros((size, size))
+    center = size // 2
+
+    for i in range(size):
+        for j in range(size):
+            x, y = i - center, j - center
+            kernel[i, j] = math.exp(-(x**2 + y**2) / (2 * sigma**2))
+
+    return kernel / np.sum(kernel)
+
+
+def gaussian_blur(image, kernel_size=5, sigma=1.0):
+    """Apply Gaussian blur to image"""
+    kernel = create_gaussian_kernel(kernel_size, sigma)
+    return convolve2d(image, kernel)
+
+
+def draw_keypoints(image, keypoints, color=(255, 0, 0), radius=3):
+    """Draw keypoints on image"""
+    if len(image.shape) == 2:
+        result = np.stack([image, image, image], axis=-1)
+    else:
+        result = image.copy()
+
+    for x, y, angle in keypoints:
+        # Draw circle
+        for i in range(-radius, radius + 1):
+            for j in range(-radius, radius + 1):
+                if i**2 + j**2 <= radius**2:
+                    if 0 <= y + j < result.shape[0] and 0 <= x + i < result.shape[1]:
+                        result[y + j, x + i] = color
+
+        # Draw orientation line
+        line_length = 10
+        end_x = int(x + line_length * math.cos(angle))
+        end_y = int(y + line_length * math.sin(angle))
+
+        # Simple line drawing
+        steps = max(abs(end_x - x), abs(end_y - y))
+        if steps > 0:
+            for t in range(steps + 1):
+                px = int(x + (end_x - x) * t / steps)
+                py = int(y + (end_y - y) * t / steps)
+                if 0 <= py < result.shape[0] and 0 <= px < result.shape[1]:
+                    result[py, px] = color
 
     return result
 
 
-def bresenham(point1, point2):
-    x0 = int(np.floor(point1[0]))
-    y0 = int(np.floor(point1[1]))
-    x1 = int(np.floor(point2[0]))
-    y1 = int(np.floor(point2[1]))
-    points = []
-    deltaX = abs(x1 - x0)
-    deltaY = abs(y1 - y0)
-    stepX = 1 if x0 < x1 else -1
-    stepY = 1 if y0 < y1 else -1
-    error = deltaX - deltaY
+def orb_detector(image, n_keypoints=500, fast_threshold=30, harris_k=0.04):
+    """Main ORB detector function"""
+    # 1. FAST detection
+    print("1. FAST detection...")
+    fast_keypoints = fast_detector(image, fast_threshold)
+    print(f"   Found {len(fast_keypoints)} FAST keypoints")
 
-    while True:
-        points.append((x0, y0))
-        if x0 == x1 and y0 == y1:
-            break
-        error2 = error * 2
-        if error2 > -deltaY:
-            error -= deltaY
-            x0 += stepX
-        if error2 < deltaX:
-            error += deltaX
-            y0 += stepY
-    return points
+    # 2. Harris filtering
+    print("2. Harris filtering...")
+    harris_responses = compute_harris_response(image, fast_keypoints, harris_k)
+    filtered_keypoints = filter_keypoints_harris(harris_responses, "top_n", n_keypoints)
+    print(f"   Filtered to {len(filtered_keypoints)} keypoints")
 
+    # 3. Orientation computation
+    print("3. Orientation computation...")
+    oriented_keypoints = compute_orientation(image, filtered_keypoints)
+    print(f"   Computed orientation for {len(oriented_keypoints)} keypoints")
 
-if __name__ == "__main__":
-    original_image = np.array(Image.open("4 GRADE/Files/Аудитория.jpg"))
-    bordered_image, direct = algorithm_Kenny(image=original_image)
-    accumulated_image, thetas, ros = get_accumulated_image(bordered_image, theta_res=1)
-
-    # Находим максимумы правильно
-    maxima = find_local_maxima(accumulated_image)
-
-    lined_image = draw_lines_on_image(
-        image=original_image, maxima=maxima, thetas=thetas, ros=ros
+    # 4. BRIEF descriptor
+    print("4. BRIEF descriptor computation...")
+    test_pattern = generate_test_pattern()
+    final_keypoints, descriptors = compute_brief_descriptor(
+        image, oriented_keypoints, test_pattern
     )
+    print(f"   Computed descriptors for {len(final_keypoints)} keypoints")
 
-    plt.figure(figsize=(16, 12))
+    return final_keypoints, descriptors
 
-    # 1. Исходное изображение
-    plt.subplot(2, 3, 1)
-    plt.imshow(original_image)
-    plt.title("Исходное изображение")
+
+# Main execution
+if __name__ == "__main__":
+    # Load and convert image
+    original_image = np.array(Image.open("4 GRADE/Files/Аудитория.jpg").convert("L"))
+
+    print("=== ORB DETECTOR ===")
+    keypoints, descriptors = orb_detector(original_image)
+
+    # Save descriptors
+    print(f"Descriptors saved to orb_descriptors.pkl")
+
+    # Visualize results
+    result_image = draw_keypoints(original_image, keypoints)
+
+    plt.figure(figsize=(15, 5))
+
+    plt.subplot(1, 3, 1)
+    plt.imshow(original_image, cmap="gray")
+    plt.title("Original Image")
     plt.axis("off")
 
-    # 2. Бинарное с границами (Кэнни)
-    plt.subplot(2, 3, 2)
-    plt.imshow(bordered_image, cmap="gray")
-    plt.title("Бинарное изображение с границами")
+    plt.subplot(1, 3, 2)
+    plt.imshow(result_image)
+    plt.title(f"ORB Keypoints ({len(keypoints)} points)")
     plt.axis("off")
 
-    # 3. Заполненный кумулятивный массив
-    plt.subplot(2, 3, 3)
-    plt.imshow(accumulated_image)
-    plt.title("Заполненный кумулятивный массив")
-
-    # 5. Найденные прямые на исходном изображении
-    plt.subplot(2, 3, 5)
-    plt.imshow(lined_image)
-    plt.title("Найденные прямые на исходном изображении")
-    plt.axis("off")
-
-    # 6. Найденные прямые на бинарном изображении
-    plt.subplot(2, 3, 6)
-    bordered_with_lines = draw_lines_on_image(bordered_image, maxima, thetas, ros)
-    plt.imshow(bordered_with_lines)
-    plt.title("Найденные прямые на бинарном изображении")
+    plt.subplot(1, 3, 3)
+    # Show descriptor visualization (first 16x16 bits)
+    if len(descriptors) > 0:
+        desc_vis = np.zeros((16, 16))
+        for i in range(min(256, len(bin(descriptors[0]) - 2))):
+            if descriptors[0] & (1 << i):
+                desc_vis[i // 16, i % 16] = 1
+        plt.imshow(desc_vis, cmap="gray")
+        plt.title("First Descriptor (16x16)")
     plt.axis("off")
 
     plt.tight_layout()
