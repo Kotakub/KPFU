@@ -8,7 +8,7 @@ def get_inverted_image(image: Image):
 
 
 def get_bicolor_image(image: Image):
-    Y, X, k = image.shape
+    Y, X = image.shape[0], image.shape[1]
     bicolor_image = np.zeros((Y, X))
     for y in range(Y):
         for x in range(X):

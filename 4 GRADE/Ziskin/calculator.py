@@ -1,6 +1,11 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import math
+from decimal import Decimal, getcontext
+
+# Установка точности до 4 знаков после запятой
+getcontext().prec = 8  # общая точность (4 до + 4 после запятой для 1,000,000)
+getcontext().rounding = "ROUND_HALF_UP"
 
 
 class CreditCalculator:
@@ -73,7 +78,75 @@ class CreditCalculator:
         # Настройка веса колонок для растягивания
         input_frame.columnconfigure(1, weight=1)
 
+    def validate_input(self):
+        """Проверка корректности введенных данных с конкретными сообщениями об ошибках"""
+        errors = []
+
+        # Проверка суммы кредита
+        amount_text = self.amount_entry.get().strip()
+        if not amount_text:
+            errors.append("Поле 'Сумма кредита' не заполнено")
+        else:
+            try:
+                amount = float(amount_text)
+                if amount <= 0:
+                    errors.append(
+                        "Сумма кредита должна быть положительным числом и с точкой, вместо запятой"
+                    )
+            except ValueError:
+                errors.append(
+                    "Сумма кредита должна быть числом и с точкой, вместо запятой"
+                )
+
+        # Проверка процентной ставки
+        rate_text = self.rate_entry.get().strip()
+        if not rate_text:
+            errors.append("Поле 'Процентная ставка' не заполнено")
+        else:
+            try:
+                rate = float(rate_text)
+                if rate <= 0:
+                    errors.append(
+                        "Процентная ставка должна быть положительным числом и с точкой, вместо запятой"
+                    )
+                if rate > 100:  # Разумное ограничение
+                    errors.append("Процентная ставка слишком высока")
+            except ValueError:
+                errors.append(
+                    "Процентная ставка должна быть числом и с точкой, вместо запятой"
+                )
+
+        # Проверка срока кредита
+        term_text = self.term_entry.get().strip()
+        if not term_text:
+            errors.append("Поле 'Срок кредита' не заполнено")
+        else:
+            try:
+                term = int(term_text)
+                if term <= 0:
+                    errors.append("Срок кредита должен быть положительным целым числом")
+
+                term_unit = self.term_unit.get()
+                if term_unit == "years" and term > 50:
+                    errors.append("Срок кредита не может превышать 50 лет")
+                elif term_unit == "months" and term > 600:
+                    errors.append("Срок кредита не может превышать 600 месяцев")
+
+            except ValueError:
+                errors.append("Срок кредита должен быть целым числом")
+
+        return errors
+
     def calculate(self):
+        # Проверка корректности данных
+        errors = self.validate_input()
+        if errors:
+            error_message = "Обнаружены ошибки в введенных данных:\n\n" + "\n".join(
+                f"• {error}" for error in errors
+            )
+            messagebox.showerror("Ошибка ввода данных", error_message)
+            return
+
         try:
             # Получение данных из полей ввода
             amount = float(self.amount_entry.get())
@@ -81,13 +154,6 @@ class CreditCalculator:
             term = float(self.term_entry.get())
             term_unit = self.term_unit.get()
             loan_type = self.loan_type.get()
-
-            # Проверка корректности данных
-            if amount <= 0 or rate <= 0 or term <= 0:
-                messagebox.showerror(
-                    "Ошибка", "Все значения должны быть положительными"
-                )
-                return
 
             # Конвертация срока в месяцы
             if term_unit == "years":
@@ -101,9 +167,9 @@ class CreditCalculator:
             else:
                 self.calculate_differentiated(amount, rate, term_months)
 
-        except ValueError:
+        except Exception as e:
             messagebox.showerror(
-                "Ошибка", "Пожалуйста, введите корректные числовые значения"
+                "Ошибка расчета", f"Произошла ошибка при расчете: {str(e)}"
             )
 
     def calculate_annuity(self, amount, annual_rate, term_months):
@@ -124,7 +190,23 @@ class CreditCalculator:
                 * (1 + monthly_rate) ** term_months
                 / ((1 + monthly_rate) ** term_months - 1)
             )
-        total_payment = monthly_payment * term_months
+
+        monthly_payment = round(monthly_payment, 2)
+        total_payment = monthly_payment * (term_months - 1)
+
+        # Расчет остатка долга перед последним платежом
+        remaining_debt = amount
+        for month in range(1, term_months):
+            interest_payment = round(remaining_debt * monthly_rate, 2)
+            principal_payment = round(monthly_payment - interest_payment, 2)
+            remaining_debt -= principal_payment
+
+        # Последний платеж с корректировкой
+        last_interest = round(remaining_debt * monthly_rate, 2)
+        last_payment = remaining_debt + last_interest
+        last_payment = round(last_payment, 2)
+
+        total_payment += last_payment
         overpayment = total_payment - amount
 
         # Вывод результатов
@@ -135,6 +217,11 @@ class CreditCalculator:
         ).pack(pady=5)
         ttk.Label(
             self.result_frame,
+            text=f"Последний платеж: {last_payment:,.2f} ₽",
+            font=("Arial", 10),
+        ).pack(pady=2)
+        ttk.Label(
+            self.result_frame,
             text=f"Общая сумма выплат: {total_payment:,.2f} ₽",
             font=("Arial", 10),
         ).pack(pady=2)
@@ -143,13 +230,8 @@ class CreditCalculator:
             text=f"Переплата: {overpayment:,.2f} ₽",
             font=("Arial", 10),
         ).pack(pady=2)
-        ttk.Label(
-            self.result_frame,
-            text=f"Переплата в процентах: {overpayment/amount*100:.1f}%",
-            font=("Arial", 10),
-        ).pack(pady=2)
 
-        # График платежей (первые 12 месяцев)
+        # График платежей
         self.create_annuity_schedule(amount, monthly_rate, monthly_payment, term_months)
 
     def calculate_differentiated(self, amount, annual_rate, term_months):

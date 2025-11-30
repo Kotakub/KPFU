@@ -61,7 +61,7 @@ def algorithm_FAST(image: Image, threshold: int = 30):
 
 
 def Harris_detector(
-    image: Image, keypoints, R_treshold: int = 10, filter_size: int = 5
+    image: Image, keypoints, R_treshold: int = 10000000, filter_size: int = 5
 ):
 
     Gx = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float32)
@@ -71,7 +71,8 @@ def Harris_detector(
     Iy = use_Sobel_filter(image=image, sobel_part=Gy)
 
     gaus_filter = get_filter(size=filter_size)
-
+    max_R = 0
+    min_R = float("inf")
     filtered_keypoints = []
     for x, y in keypoints:
         if (
@@ -99,7 +100,7 @@ def Harris_detector(
 
         if R > 0 and R > R_treshold:
             filtered_keypoints.append((x, y, R))
-
+    print(f"{len(filtered_keypoints)=}")
     return filtered_keypoints
 
 
@@ -207,7 +208,7 @@ def get_descriptor(image: Image, oriented_keypoints, point_pairs, patch_size: in
         rotated_pairs = get_oriented_point_pairs(angle, point_pairs, patch_size)
 
         # Строим бинарный дескриптор
-        descriptor = 0
+        descriptor = []
         for i, ((x1, y1), (x2, y2)) in enumerate(rotated_pairs):
             # Получаем интенсивности в точках пары
             intensity1 = image[y + y1, x + x1]
@@ -215,7 +216,9 @@ def get_descriptor(image: Image, oriented_keypoints, point_pairs, patch_size: in
 
             # Сравниваем и устанавливаем соответствующий бит
             if intensity1 < intensity2:
-                descriptor = 1
+                descriptor.append(1)
+            else:
+                descriptor.append(0)
 
         descriptors.append(descriptor)
         valid_keypoints.append((x, y, angle))
@@ -224,7 +227,8 @@ def get_descriptor(image: Image, oriented_keypoints, point_pairs, patch_size: in
 
 
 if __name__ == "__main__":
-    original_image = np.array(Image.open("4 GRADE/Files/Аудитория.jpg"))
+    # original_image = np.array(Image.open("4 GRADE/Files/box_in_scene.png"))
+    original_image = np.array(Image.open("4 GRADE/Files/box.png"))
     bicolor_image = get_bicolor_image(image=original_image)
     blurred_image = get_blurred_image(image=bicolor_image, filterSize=5)
 

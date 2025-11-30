@@ -2,366 +2,294 @@ import numpy as np
 from PIL import Image
 import matplotlib.pyplot as plt
 import math
-import random
-
-# Bresenham circle points (radius 3, 16 points)
-BRESENHAM_CIRCLE = [
-    (0, 3),
-    (1, 3),
-    (2, 2),
-    (3, 1),
-    (3, 0),
-    (3, -1),
-    (2, -2),
-    (1, -3),
-    (0, -3),
-    (-1, -3),
-    (-2, -2),
-    (-3, -1),
-    (-3, 0),
-    (-3, 1),
-    (-2, 2),
-    (-1, 3),
-]
+from lab1 import *
+from lab3 import *
+from lab5 import *
+from lab6 import *
 
 
-def generate_test_pattern(descriptor_size=256, patch_size=31):
-    """Generate test pattern for BRIEF descriptor"""
-    random.seed(42)
-    test_pattern = []
+def estimate_affine_transform(src_points, dst_points):
+    """
+    Оценка аффинного преобразования по точкам соответствия
+    """
+    if len(src_points) < 3:
+        return None
 
-    for i in range(descriptor_size):
-        # Generate point pairs with normal distribution approximation
-        x1 = int(random.gauss(0, patch_size / 5))
-        y1 = int(random.gauss(0, patch_size / 5))
-        x2 = int(random.gauss(0, patch_size / 5))
-        y2 = int(random.gauss(0, patch_size / 5))
+    A = []
+    b = []
 
-        # Clip to patch boundaries
-        x1 = max(min(x1, patch_size // 2), -patch_size // 2)
-        y1 = max(min(y1, patch_size // 2), -patch_size // 2)
-        x2 = max(min(x2, patch_size // 2), -patch_size // 2)
-        y2 = max(min(y2, patch_size // 2), -patch_size // 2)
+    for (x1, y1), (x2, y2) in zip(src_points, dst_points):
+        A.append([x1, y1, 1, 0, 0, 0])
+        A.append([0, 0, 0, x1, y1, 1])
+        b.extend([x2, y2])
 
-        test_pattern.append(((x1, y1), (x2, y2)))
+    A = np.array(A)
+    b = np.array(b)
 
-    return test_pattern
-
-
-def compute_harris_response(image, keypoints, k=0.04, window_size=5):
-    """Compute Harris response for keypoints"""
-    # Sobel operators for gradients
-    sobel_x = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]])
-    sobel_y = np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]])
-
-    # Compute gradients
-    Ix = convolve2d(image, sobel_x)
-    Iy = convolve2d(image, sobel_y)
-
-    # Create Gaussian kernel
-    gaussian_kernel = create_gaussian_kernel(window_size, 1.5)
-
-    harris_responses = []
-    filtered_keypoints = []
-
-    for x, y in keypoints:
-        if (
-            x < window_size // 2
-            or x >= image.shape[1] - window_size // 2
-            or y < window_size // 2
-            or y >= image.shape[0] - window_size // 2
-        ):
-            continue
-
-        # Compute structure tensor components
-        Ix2 = 0
-        Iy2 = 0
-        IxIy = 0
-
-        for i in range(-window_size // 2, window_size // 2 + 1):
-            for j in range(-window_size // 2, window_size // 2 + 1):
-                weight = gaussian_kernel[i + window_size // 2, j + window_size // 2]
-                Ix2 += weight * Ix[y + j, x + i] ** 2
-                Iy2 += weight * Iy[y + j, x + i] ** 2
-                IxIy += weight * Ix[y + j, x + i] * Iy[y + j, x + i]
-
-        # Compute Harris response
-        det = Ix2 * Iy2 - IxIy**2
-        trace = Ix2 + Iy2
-        R = det - k * trace**2
-
-        harris_responses.append((x, y, R))
-
-    return harris_responses
+    try:
+        # Решаем СЛАУ методом наименьших квадратов
+        params = np.linalg.lstsq(A, b, rcond=None)[0]
+        M = params.reshape(2, 3)
+        return M
+    except:
+        return None
 
 
-def filter_keypoints_harris(
-    harris_responses, method="top_n", n_points=500, threshold=0.1
+def apply_affine_transform(points, M):
+    points_homogeneous = np.column_stack([points, np.ones(len(points))])
+    transformed = M @ points_homogeneous.T
+    return transformed.T
+
+
+def calculate_reprojection_error(src_points, dst_points, transform):
+    if transform is None:
+        return float("inf")
+
+    transformed_points = apply_affine_transform(src_points, transform)
+    errors = np.linalg.norm(transformed_points - dst_points, axis=1)
+    return errors
+
+
+def RANSAC(
+    keypoints1, keypoints2, matches, threshold=5.0, max_iterations=1000, confidence=0.99
 ):
-    """Filter keypoints using Harris response"""
-    if method == "top_n":
-        # Sort by Harris response and take top N
-        harris_responses.sort(key=lambda x: x[2], reverse=True)
-        return [(x, y) for x, y, r in harris_responses[:n_points]]
 
-    elif method == "threshold":
-        # Filter by threshold
-        max_response = max(r for _, _, r in harris_responses)
-        return [(x, y) for x, y, r in harris_responses if r > threshold * max_response]
+    src_points = []
+    dst_points = []
 
-    elif method == "grid":
-        # Grid-based filtering
-        grid_size = 8
-        cells = {}
+    for match in matches:
+        kp1_idx = match["i"]
+        kp2_idx = match["best_j"]
 
-        for x, y, r in harris_responses:
-            cell_x, cell_y = x // (256 // grid_size), y // (256 // grid_size)
-            cell_key = (cell_x, cell_y)
+        if kp1_idx < len(keypoints1) and kp2_idx < len(keypoints2):
+            x1, y1 = keypoints1[kp1_idx]["coords"]
+            x2, y2 = keypoints2[kp2_idx]["coords"]
+            src_points.append([x1, y1])
+            dst_points.append([x2, y2])
 
-            if cell_key not in cells:
-                cells[cell_key] = []
-            cells[cell_key].append((x, y, r))
+    src_points = np.array(src_points)
+    dst_points = np.array(dst_points)
 
-        filtered = []
-        for cell_points in cells.values():
-            cell_points.sort(key=lambda x: x[2], reverse=True)
-            filtered.extend(
-                [
-                    (x, y)
-                    for x, y, r in cell_points[: n_points // (grid_size * grid_size)]
-                ]
+    if len(src_points) < 3:
+        return None, []
+
+    min_points = 3
+
+    best_inliers = []
+    best_transform = None
+
+    iterations = 0
+    while iterations < max_iterations:
+        # 1. Случайный выбор минимального множества точек
+        if len(src_points) < min_points:
+            break
+
+        indices = np.random.choice(len(src_points), min_points, replace=False)
+        src_sample = src_points[indices]
+        dst_sample = dst_points[indices]
+
+        # 2. Оценка параметров аффинного преобразования
+        transform = estimate_affine_transform(src_sample, dst_sample)
+
+        # 3. Вычисление ошибок для всех точек
+        errors = calculate_reprojection_error(src_points, dst_points, transform)
+
+        # 4. Определение inlier'ов
+        inliers = np.where(errors < threshold)[0]
+
+        # 5. Обновление лучшей модели
+        if len(inliers) > len(best_inliers):
+            best_inliers = inliers
+            best_transform = transform
+
+        iterations += 1
+
+    # Оценка финальной модели по всем inlier'ам методом наименьших квадратов
+    if len(best_inliers) >= min_points:
+        src_inliers = src_points[best_inliers]
+        dst_inliers = dst_points[best_inliers]
+        best_transform = estimate_affine_transform(src_inliers, dst_inliers)
+
+    return best_transform, best_inliers
+
+
+def visualize_matches(
+    image1, image2, keypoints1, keypoints2, matches, transform, inliers=None
+):
+    """
+    Визуализация сопоставлений с выделением inlier'ов и outlier'ов
+    и обводкой объекта полигоном на втором изображении
+    """
+    fig, ax = plt.subplots(1, 2, figsize=(15, 7))
+
+    ax[0].imshow(image1, cmap="gray")
+    ax[0].set_title("Query Image (Box)")
+
+    ax[1].imshow(image2, cmap="gray")
+    ax[1].set_title("Test Image (Box in Scene)")
+
+    # Отображаем все ключевые точки
+    for kp in keypoints1:
+        x, y = kp["coords"]
+        ax[0].plot(x, y, "ro", markersize=2)
+
+    for kp in keypoints2:
+        x, y = kp["coords"]
+        ax[1].plot(x, y, "ro", markersize=2)
+
+    # Отображаем сопоставления
+    for i, match in enumerate(matches):
+        kp1_idx = match["i"]
+        kp2_idx = match["best_j"]
+
+        if kp1_idx < len(keypoints1) and kp2_idx < len(keypoints2):
+            x1, y1 = keypoints1[kp1_idx]["coords"]
+            x2, y2 = keypoints2[kp2_idx]["coords"]
+
+            color = "green" if (inliers is not None and i in inliers) else "red"
+            linewidth = 2 if (inliers is not None and i in inliers) else 0.5
+
+            # Линия соединения
+            fig.canvas.draw()
+            transFigure = fig.transFigure.inverted()
+            coord1 = transFigure.transform(ax[0].transData.transform([x1, y1]))
+            coord2 = transFigure.transform(ax[1].transData.transform([x2, y2]))
+
+            line = plt.Line2D(
+                (coord1[0], coord2[0]),
+                (coord1[1], coord2[1]),
+                transform=fig.transFigure,
+                color=color,
+                linewidth=linewidth,
+                alpha=0.7,
             )
+            fig.lines.append(line)
 
-        return filtered
+    # Отрисовка полигона на втором изображении
+    if transform is not None:
+        # Получаем углы объекта с первого изображения
+        h, w = image1.shape
+        corners = np.array(
+            [
+                [0, 0, 1],  # левый верхний
+                [w - 1, 0, 1],  # правый верхний
+                [w - 1, h - 1, 1],  # правый нижний
+                [0, h - 1, 1],  # левый нижний
+            ]
+        )
 
+        # Преобразуем углы с помощью аффинного преобразования
+        # Правильное умножение матриц: (2,3) x (4,3)^T = (2,4)
+        transformed_corners = (transform @ corners.T).T
 
-def compute_orientation(image, keypoints, patch_size=31):
-    """Compute orientation using image moments"""
-    oriented_keypoints = []
+        # Рисуем полигон (замыкаем контур, добавляя первую точку в конец)
+        polygon_points = np.vstack([transformed_corners, transformed_corners[0]])
+        ax[1].plot(
+            polygon_points[:, 0],
+            polygon_points[:, 1],
+            "b-",
+            linewidth=3,
+            label="Detected Object",
+        )
 
-    for x, y in keypoints:
-        if (
-            x < patch_size // 2
-            or x >= image.shape[1] - patch_size // 2
-            or y < patch_size // 2
-            or y >= image.shape[0] - patch_size // 2
-        ):
-            continue
+        # Альтернативный вариант с Polygon (более красивый)
+        polygon = plt.Polygon(
+            transformed_corners[:, :2],
+            fill=False,
+            edgecolor="blue",
+            linewidth=3,
+            label="Detected Object",
+        )
+        ax[1].add_patch(polygon)
 
-        # Compute moments in circular region
-        m01 = 0
-        m10 = 0
+        # Отмечаем углы полигона
+        ax[1].plot(
+            transformed_corners[:, 0],
+            transformed_corners[:, 1],
+            "bo",
+            markersize=8,
+            markerfacecolor="yellow",
+        )
 
-        for i in range(-patch_size // 2, patch_size // 2 + 1):
-            for j in range(-patch_size // 2, patch_size // 2 + 1):
-                if i**2 + j**2 <= (patch_size // 2) ** 2:  # Circular region
-                    intensity = image[y + j, x + i]
-                    m10 += i * intensity
-                    m01 += j * intensity
-
-        # Compute orientation
-        angle = math.atan2(m01, m10)  # atan2(m01, m10)
-        oriented_keypoints.append((x, y, angle))
-
-    return oriented_keypoints
-
-
-def compute_brief_descriptor(image, oriented_keypoints, test_pattern, patch_size=31):
-    """Compute BRIEF descriptor for oriented keypoints"""
-    descriptors = []
-    final_keypoints = []
-
-    # Pre-smooth image with Gaussian
-    smoothed_image = gaussian_blur(image, kernel_size=5, sigma=1.0)
-
-    # Precompute rotated test patterns for 30 orientations
-    angles = [2 * math.pi * i / 30 for i in range(30)]
-    rotated_patterns = {}
-
-    for angle in angles:
-        rotated_pattern = []
-        for (x1, y1), (x2, y2) in test_pattern:
-            # Rotate points
-            x1_rot = x1 * math.cos(angle) - y1 * math.sin(angle)
-            y1_rot = x1 * math.sin(angle) + y1 * math.cos(angle)
-            x2_rot = x2 * math.cos(angle) - y2 * math.sin(angle)
-            y2_rot = x2 * math.sin(angle) + y2 * math.cos(angle)
-
-            rotated_pattern.append(
-                (
-                    (int(round(x1_rot)), int(round(y1_rot))),
-                    (int(round(x2_rot)), int(round(y2_rot))),
-                )
-            )
-        rotated_patterns[angle] = rotated_pattern
-
-    for x, y, angle in oriented_keypoints:
-        if (
-            x < patch_size // 2
-            or x >= image.shape[1] - patch_size // 2
-            or y < patch_size // 2
-            or y >= image.shape[0] - patch_size // 2
-        ):
-            continue
-
-        # Find closest precomputed angle
-        closest_angle = min(angles, key=lambda a: abs(a - angle))
-        pattern = rotated_patterns[closest_angle]
-
-        # Build descriptor
-        descriptor = 0
-        for i, ((x1, y1), (x2, y2)) in enumerate(pattern):
-            if i >= len(test_pattern):
-                break
-
-            intensity1 = smoothed_image[y + y1, x + x1]
-            intensity2 = smoothed_image[y + y2, x + x2]
-
-            if intensity1 < intensity2:
-                descriptor |= 1 << i
-
-        descriptors.append(descriptor)
-        final_keypoints.append((x, y, angle))
-
-    return final_keypoints, descriptors
-
-
-def convolve2d(image, kernel):
-    """2D convolution implementation"""
-    kernel = np.flipud(np.fliplr(kernel))  # Rotate kernel 180 degrees
-    pad_height = kernel.shape[0] // 2
-    pad_width = kernel.shape[1] // 2
-
-    padded = np.pad(
-        image, ((pad_height, pad_height), (pad_width, pad_width)), mode="reflect"
-    )
-    output = np.zeros_like(image)
-
-    for i in range(image.shape[0]):
-        for j in range(image.shape[1]):
-            output[i, j] = np.sum(
-                kernel * padded[i : i + kernel.shape[0], j : j + kernel.shape[1]]
-            )
-
-    return output
-
-
-def create_gaussian_kernel(size, sigma):
-    """Create Gaussian kernel"""
-    kernel = np.zeros((size, size))
-    center = size // 2
-
-    for i in range(size):
-        for j in range(size):
-            x, y = i - center, j - center
-            kernel[i, j] = math.exp(-(x**2 + y**2) / (2 * sigma**2))
-
-    return kernel / np.sum(kernel)
-
-
-def gaussian_blur(image, kernel_size=5, sigma=1.0):
-    """Apply Gaussian blur to image"""
-    kernel = create_gaussian_kernel(kernel_size, sigma)
-    return convolve2d(image, kernel)
-
-
-def draw_keypoints(image, keypoints, color=(255, 0, 0), radius=3):
-    """Draw keypoints on image"""
-    if len(image.shape) == 2:
-        result = np.stack([image, image, image], axis=-1)
-    else:
-        result = image.copy()
-
-    for x, y, angle in keypoints:
-        # Draw circle
-        for i in range(-radius, radius + 1):
-            for j in range(-radius, radius + 1):
-                if i**2 + j**2 <= radius**2:
-                    if 0 <= y + j < result.shape[0] and 0 <= x + i < result.shape[1]:
-                        result[y + j, x + i] = color
-
-        # Draw orientation line
-        line_length = 10
-        end_x = int(x + line_length * math.cos(angle))
-        end_y = int(y + line_length * math.sin(angle))
-
-        # Simple line drawing
-        steps = max(abs(end_x - x), abs(end_y - y))
-        if steps > 0:
-            for t in range(steps + 1):
-                px = int(x + (end_x - x) * t / steps)
-                py = int(y + (end_y - y) * t / steps)
-                if 0 <= py < result.shape[0] and 0 <= px < result.shape[1]:
-                    result[py, px] = color
-
-    return result
-
-
-def orb_detector(image, n_keypoints=500, fast_threshold=30, harris_k=0.04):
-    """Main ORB detector function"""
-    # 1. FAST detection
-    print("1. FAST detection...")
-    fast_keypoints = fast_detector(image, fast_threshold)
-    print(f"   Found {len(fast_keypoints)} FAST keypoints")
-
-    # 2. Harris filtering
-    print("2. Harris filtering...")
-    harris_responses = compute_harris_response(image, fast_keypoints, harris_k)
-    filtered_keypoints = filter_keypoints_harris(harris_responses, "top_n", n_keypoints)
-    print(f"   Filtered to {len(filtered_keypoints)} keypoints")
-
-    # 3. Orientation computation
-    print("3. Orientation computation...")
-    oriented_keypoints = compute_orientation(image, filtered_keypoints)
-    print(f"   Computed orientation for {len(oriented_keypoints)} keypoints")
-
-    # 4. BRIEF descriptor
-    print("4. BRIEF descriptor computation...")
-    test_pattern = generate_test_pattern()
-    final_keypoints, descriptors = compute_brief_descriptor(
-        image, oriented_keypoints, test_pattern
-    )
-    print(f"   Computed descriptors for {len(final_keypoints)} keypoints")
-
-    return final_keypoints, descriptors
-
-
-# Main execution
-if __name__ == "__main__":
-    # Load and convert image
-    original_image = np.array(Image.open("4 GRADE/Files/Аудитория.jpg").convert("L"))
-
-    print("=== ORB DETECTOR ===")
-    keypoints, descriptors = orb_detector(original_image)
-
-    # Save descriptors
-    print(f"Descriptors saved to orb_descriptors.pkl")
-
-    # Visualize results
-    result_image = draw_keypoints(original_image, keypoints)
-
-    plt.figure(figsize=(15, 5))
-
-    plt.subplot(1, 3, 1)
-    plt.imshow(original_image, cmap="gray")
-    plt.title("Original Image")
-    plt.axis("off")
-
-    plt.subplot(1, 3, 2)
-    plt.imshow(result_image)
-    plt.title(f"ORB Keypoints ({len(keypoints)} points)")
-    plt.axis("off")
-
-    plt.subplot(1, 3, 3)
-    # Show descriptor visualization (first 16x16 bits)
-    if len(descriptors) > 0:
-        desc_vis = np.zeros((16, 16))
-        for i in range(min(256, len(bin(descriptors[0]) - 2))):
-            if descriptors[0] & (1 << i):
-                desc_vis[i // 16, i % 16] = 1
-        plt.imshow(desc_vis, cmap="gray")
-        plt.title("First Descriptor (16x16)")
-    plt.axis("off")
-
+    ax[1].legend()
     plt.tight_layout()
     plt.show()
+
+
+def transform_keypoints(keypoints, transform):
+    """
+    Применение аффинного преобразования к ключевым точкам
+    """
+    if transform is None:
+        return []
+
+    transformed_kps = []
+    for kp in keypoints:
+        x, y = kp["coords"]
+        point = np.array([x, y, 1])
+        transformed = transform @ point.reshape(3, 1)
+        new_x, new_y = transformed[0, 0], transformed[1, 0]
+        transformed_kps.append(
+            {"coords": (new_x, new_y), "angle": kp["angle"], "size": kp["size"]}
+        )
+
+    return transformed_kps
+
+
+if __name__ == "__main__":
+
+    scene_image = Image.open("4 GRADE/Files/box_in_scene.png")
+    X, Y = scene_image.size
+    new_size = (int(X * 1.75), int(Y * 1.75))
+    resized_box = scene_image.resize(new_size)
+    resized_box.save("4 GRADE/Files/scene_resized.png")
+
+    box_image = np.array(Image.open("4 GRADE/Files/box.png"))
+    scene_image = np.array(Image.open("4 GRADE/Files/scene_resized.png"))
+
+    blurred_box = get_blurred_image(image=box_image, filterSize=3)
+    blurred_scene = get_blurred_image(image=scene_image, filterSize=5)
+
+    keypoints_box, descriptors_box = ORB_detector(image=blurred_box)
+    keypoints_scene, descriptors_scene = ORB_detector(image=blurred_scene)
+
+    descriptor_matches = match_descriptors(
+        descriptor1=descriptors_box, descriptor2=descriptors_scene
+    )
+
+    LOWE_matches = LOWE_test(descriptor_matches)
+    cross_check_matches = Cross_Check_test(
+        descriptor1=descriptors_box,
+        descriptor2=descriptors_scene,
+        LOWE_matches=LOWE_matches,
+    )
+
+    print(f"Всего сопоставлений: {len(descriptor_matches)}")
+    print(f"После теста Лоу: {len(LOWE_matches)}")
+    print(f"После кросс-чека: {len(cross_check_matches)}")
+
+    # Применяем RANSAC для аффинного преобразования
+    affine_transform, affine_inliers = RANSAC(
+        keypoints_box,
+        keypoints_scene,
+        cross_check_matches,
+        threshold=3.0,
+        max_iterations=1000,
+    )
+
+    print(f"Аффинное преобразование - Inlier'ов: {len(affine_inliers)}")
+    if affine_transform is not None:
+        print("Матрица аффинного преобразования:")
+        print(affine_transform)
+        print(f"Формат матрицы: [[m1, m2, tx], [m3, m4, ty]]")
+
+    # Визуализация результатов
+    visualize_matches(
+        blurred_box,
+        blurred_scene,
+        keypoints_box,
+        keypoints_scene,
+        cross_check_matches,
+        affine_transform,
+        affine_inliers,
+    )
