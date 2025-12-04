@@ -1,7 +1,9 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, scrolledtext
 import hashlib
 import socket
+import time
+import timeit
 
 
 class AuthClient:
@@ -9,23 +11,40 @@ class AuthClient:
         self.host = host
         self.port = port
         self.current_username = None
+        self.user_private_key = None
+        self.client_socket = None
+        self.connected = False
+
+    def connect(self):
+        """Установка соединения при запуске клиента"""
+        try:
+            if not self.connected:
+                self.client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                self.client_socket.connect((self.host, self.port))
+                self.connected = True
+                return True, "Соединение установлено"
+            return True, "Соединение уже установлено"
+        except Exception as e:
+            return False, f"Ошибка подключения: {e}"
+
+    def disconnect(self):
+        """Закрытие соединения"""
+        if self.client_socket:
+            self.client_socket.close()
+            self.client_socket = None
+            self.connected = False
 
     def send_command(self, command):
-        """Отправка команды на сервер и получение ответа"""
+        """Отправка команды на сервер через постоянное соединение"""
+        if not self.connected:
+            return "ERROR|Соединение не установлено"
+
         try:
-            client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            client_socket.connect((self.host, self.port))
-            client_socket.send(command.encode("utf-8"))
-            response = client_socket.recv(1024).decode("utf-8")
-            client_socket.close()
+            self.client_socket.send(command.encode("utf-8"))
+            response = self.client_socket.recv(1024).decode("utf-8")
             return response
         except Exception as e:
-            return f"ERROR|Ошибка подключения: {e}"
-
-    def register(self, username, password):
-        """Регистрация пользователя"""
-        command = f"REGISTER|{username}|{password}"
-        return self.send_command(command)
+            return f"ERROR|Ошибка отправки команды: {e}"
 
     def get_challenge(self, username):
         """Получение слова-вызова"""
@@ -38,262 +57,292 @@ class AuthClient:
         return self.send_command(command)
 
 
-class AuthApp:
+class AuthClientApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Система аутентификации - Клиент")
-        self.root.geometry("1280x720")
+        self.root.title("Клиент аутентификации - Клиент2")
+        self.root.geometry("800x600")
 
         self.auth_client = AuthClient()
         self.current_username = None
 
-        # Создаем notebook для переключения между вкладками
-        self.notebook = ttk.Notebook(root)
-        self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
+        self.setup_ui()
+        self.connect_to_server()
 
-        # Вкладка регистрации
-        self.register_frame = ttk.Frame(self.notebook)
-        self.notebook.add(self.register_frame, text="Регистрация")
-        self.setup_register_tab()
+    def setup_ui(self):
+        """Настройка пользовательского интерфейса"""
+        main_frame = ttk.Frame(self.root, padding="10")
+        main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Вкладка авторизации
-        self.login_frame = ttk.Frame(self.notebook)
-        self.notebook.add(self.login_frame, text="Авторизация")
-        self.setup_login_tab()
+        # Заголовок и статус соединения
+        header_frame = ttk.Frame(main_frame)
+        header_frame.pack(fill=tk.X, pady=10)
 
-    def setup_register_tab(self):
-        """Настройка вкладки регистрации"""
         ttk.Label(
-            self.register_frame,
-            text="Регистрация нового пользователя",
-            font=("Arial", 14, "bold"),
-        ).pack(pady=15)
+            header_frame, text="Клиент аутентификации", font=("Arial", 16, "bold")
+        ).pack(side=tk.LEFT)
 
-        # Фрейм для полей ввода
-        input_frame = ttk.Frame(self.register_frame)
-        input_frame.pack(pady=10, padx=20, fill="x")
+        self.connection_status = ttk.Label(header_frame, text="", font=("Arial", 10))
+        self.connection_status.pack(side=tk.RIGHT, padx=10)
+
+        # Фрейм для статуса соединения
+        status_frame = ttk.LabelFrame(
+            main_frame, text="Статус соединения", padding="10"
+        )
+        status_frame.pack(fill=tk.X, pady=5)
+
+        self.status_label = ttk.Label(status_frame, text="Проверка соединения...")
+        self.status_label.pack()
+
+        ttk.Button(status_frame, text="Переподключиться", command=self.reconnect).pack(
+            pady=5
+        )
+
+        # Фрейм для ввода данных
+        input_frame = ttk.LabelFrame(
+            main_frame, text="Данные для авторизации", padding="10"
+        )
+        input_frame.pack(fill=tk.X, pady=10)
 
         # Поле для логина
         ttk.Label(input_frame, text="Логин:").grid(row=0, column=0, sticky="w", pady=5)
-        self.reg_username = ttk.Entry(input_frame, width=30)
-        self.reg_username.grid(row=0, column=1, sticky="ew", pady=5, padx=(10, 0))
+        self.username_entry = ttk.Entry(input_frame, width=30)
+        self.username_entry.grid(row=0, column=1, sticky="ew", pady=5, padx=5)
 
         # Поле для пароля
         ttk.Label(input_frame, text="Пароль:").grid(row=1, column=0, sticky="w", pady=5)
-        self.reg_password = ttk.Entry(input_frame, width=30, show="*")
-        self.reg_password.grid(row=1, column=1, sticky="ew", pady=5, padx=(10, 0))
+        self.password_entry = ttk.Entry(input_frame, width=30, show="*")
+        self.password_entry.grid(row=1, column=1, sticky="ew", pady=5, padx=5)
+
+        # Поле для закрытого ключа
+        ttk.Label(input_frame, text="Закрытый ключ (d):").grid(
+            row=2, column=0, sticky="w", pady=5
+        )
+        self.private_key_entry = scrolledtext.ScrolledText(
+            input_frame, height=4, width=50
+        )
+        self.private_key_entry.grid(row=2, column=1, sticky="ew", pady=5, padx=5)
+        self.private_key_entry.insert(tk.END, "")
+
+        # Кнопка для сохранения ключа
+        ttk.Button(
+            input_frame, text="Сохранить ключ", command=self.save_private_key
+        ).grid(row=3, column=1, sticky="e", pady=5)
 
         input_frame.columnconfigure(1, weight=1)
 
-        # Кнопка регистрации
-        ttk.Button(
-            self.register_frame, text="Зарегистрироваться", command=self.register_user
-        ).pack(pady=15)
-
-        # Поле для вывода результата
-        ttk.Label(self.register_frame, text="Результат:").pack(pady=(20, 5))
-        self.reg_result = tk.Text(self.register_frame, height=8, width=50)
-        self.reg_result.pack(pady=5, padx=20, fill="both", expand=True)
-
-    def setup_login_tab(self):
-        """Настройка вкладки авторизации"""
-        ttk.Label(
-            self.login_frame,
-            text="Авторизация по схеме 'слово-вызов'",
-            font=("Arial", 14, "bold"),
-        ).pack(pady=15)
-
-        # Шаг 1: Ввод логина
-        step1_frame = ttk.LabelFrame(self.login_frame, text="Шаг 1: Отправка логина")
-        step1_frame.pack(pady=10, padx=20, fill="x")
-
-        ttk.Label(step1_frame, text="Логин:").grid(row=0, column=0, sticky="w", pady=5)
-        self.login_username = ttk.Entry(step1_frame, width=30)
-        self.login_username.grid(row=0, column=1, sticky="ew", pady=5, padx=(10, 0))
-
-        ttk.Button(
-            step1_frame, text="Отправить логин", command=self.send_username
-        ).grid(row=0, column=2, padx=(10, 0))
-
-        step1_frame.columnconfigure(1, weight=1)
-
-        # Информация о слове-вызове
-        self.challenge_info = tk.Text(step1_frame, height=3, width=50)
-        self.challenge_info.grid(row=1, column=0, columnspan=3, sticky="ew", pady=5)
-        self.challenge_info.insert(tk.END, "Отправьте логин для получения слова-вызова")
-        self.challenge_info.config(state=tk.DISABLED)
-
-        # Шаг 2: Ввод пароля и вычисление супер-хеша
-        step2_frame = ttk.LabelFrame(
-            self.login_frame, text="Шаг 2: Создание супер-хеша"
+        # Фрейм для информации о сохраненном ключе
+        key_info_frame = ttk.LabelFrame(
+            main_frame, text="Сохраненный закрытый ключ", padding="10"
         )
-        step2_frame.pack(pady=10, padx=20, fill="x")
+        key_info_frame.pack(fill=tk.X, pady=10)
 
-        ttk.Label(step2_frame, text="Пароль:").grid(row=0, column=0, sticky="w", pady=5)
-        self.login_password = ttk.Entry(step2_frame, width=30, show="*")
-        self.login_password.grid(row=0, column=1, sticky="ew", pady=5, padx=(10, 0))
-
-        ttk.Button(
-            step2_frame, text="Вычислить супер-хеш", command=self.calculate_super_hash
-        ).grid(row=0, column=2, padx=(10, 0))
-
-        step2_frame.columnconfigure(1, weight=1)
-
-        # Отображение супер-хеша
-        self.super_hash_display = tk.Text(step2_frame, height=2, width=50)
-        self.super_hash_display.grid(row=1, column=0, columnspan=3, sticky="ew", pady=5)
-        self.super_hash_display.insert(
-            tk.END, "Супер-хеш появится здесь после вычисления"
+        self.saved_key_label = ttk.Label(
+            key_info_frame, text="Ключ не сохранен", foreground="red"
         )
-        self.super_hash_display.config(state=tk.DISABLED)
+        self.saved_key_label.pack()
 
-        # Шаг 3: Отправка супер-хеша
-        step3_frame = ttk.LabelFrame(
-            self.login_frame, text="Шаг 3: Проверка авторизации"
+        # Кнопка авторизации
+        ttk.Button(main_frame, text="Авторизоваться", command=self.authenticate).pack(
+            pady=10
         )
-        step3_frame.pack(pady=10, padx=20, fill="x")
 
-        ttk.Button(
-            step3_frame,
-            text="Отправить супер-хеш на проверку",
-            command=self.verify_authentication,
-        ).pack(pady=10)
+        # Фрейм для вывода информации
+        info_frame = ttk.LabelFrame(main_frame, text="Лог авторизации", padding="10")
+        info_frame.pack(fill=tk.BOTH, expand=True, pady=10)
 
-        # Поле для вывода результата
-        ttk.Label(self.login_frame, text="Результат авторизации:").pack(pady=(20, 5))
-        self.login_result = tk.Text(self.login_frame, height=6, width=50)
-        self.login_result.pack(pady=5, padx=20, fill="both", expand=True)
+        self.info_text = scrolledtext.ScrolledText(info_frame, height=15, width=70)
+        self.info_text.pack(fill=tk.BOTH, expand=True)
+        self.info_text.config(state=tk.DISABLED)
 
-    def send_username(self):
-        """Отправка логина и получение слова-вызова"""
-        username = self.login_username.get().strip()
+        # Обработка закрытия окна
+        self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
 
-        if not username:
-            messagebox.showerror("Ошибка", "Введите логин")
-            return
+    def connect_to_server(self):
+        """Установка соединения с сервером"""
+        self.log_message("Попытка подключения к серверу...")
+        success, message = self.auth_client.connect()
 
-        self.current_username = username
-
-        # Получаем слово-вызов от сервера
-        response = self.auth_client.get_challenge(username)
-        parts = response.split("|")
-
-        self.challenge_info.config(state=tk.NORMAL)
-        self.challenge_info.delete(1.0, tk.END)
-
-        if parts[0] == "CHALLENGE_RESULT" and parts[1] == "SUCCESS":
-            challenge_hash = parts[2]
-            self.challenge_info.insert(
-                tk.END, f"Слово-вызов получено, у вас 5 секунд на ввод пароля"
+        if success:
+            self.status_label.config(
+                text="  Соединение установлено", foreground="green"
             )
-            # Сохраняем хеш слова-вызова для вычисления супер-хеша
-            self.current_challenge_hash = challenge_hash
+            self.connection_status.config(text="  Подключено", foreground="green")
+            self.log_message(f"Успешно: {message}")
         else:
-            error_message = parts[2] if len(parts) > 2 else "Неизвестная ошибка"
-            self.challenge_info.insert(
-                tk.END,
-                f"Ошибка: {error_message}\n\n"
-                f"Пользователь '{username}' не найден.\n"
-                f"Сначала зарегистрируйтесь",
-            )
+            self.status_label.config(text="  Ошибка подключения", foreground="red")
+            self.connection_status.config(text="  Отключено", foreground="red")
+            self.log_message(f"Ошибка: {message}")
 
-        self.challenge_info.config(state=tk.DISABLED)
+        return success
+
+    def reconnect(self):
+        """Переподключение к серверу"""
+        self.log_message("\n--- ПЕРЕПОДКЛЮЧЕНИЕ ---")
+        # Закрываем старое соединение
+        self.auth_client.disconnect()
+        # Устанавливаем новое
+        self.connect_to_server()
 
     def hash_password(self, password):
         """Хеширование пароля с помощью SHA-1"""
         return hashlib.sha1(password.encode()).hexdigest()
 
-    def calculate_super_hash(self):
-        """Вычисление супер-хеша"""
-        if not self.current_username:
-            messagebox.showerror("Ошибка", "Сначала отправьте логин")
+    def log_message(self, message):
+        """Добавление сообщения в лог"""
+        self.info_text.config(state=tk.NORMAL)
+        self.info_text.insert(tk.END, f"{message}\n")
+        self.info_text.see(tk.END)
+        self.info_text.config(state=tk.DISABLED)
+        self.root.update()
+
+    def save_private_key(self):
+        """Сохранение закрытого ключа в переменную"""
+        private_key = self.private_key_entry.get(1.0, tk.END).strip()
+
+        if not private_key or private_key == "Введите закрытый ключ (d) здесь":
+            messagebox.showerror("Ошибка", "Введите закрытый ключ для сохранения")
             return
 
-        password = self.login_password.get()
+        # Сохраняем закрытый ключ в переменную клиента
+        self.auth_client.user_private_key = private_key
+        self.saved_key_label.config(
+            text=f"Ключ сохранен: {private_key[:30]}...", foreground="green"
+        )
+        self.log_message(f"Закрытый ключ сохранен: {private_key[:30]}...")
+
+    def authenticate(self):
+        """Полная процедура авторизации одной кнопкой"""
+        # Проверяем соединение
+        if not self.auth_client.connected:
+            messagebox.showerror(
+                "Ошибка", "Соединение не установлено. Переподключитесь."
+            )
+            return
+
+        # Получаем данные из полей ввода
+        username = self.username_entry.get().strip()
+        password = self.password_entry.get()
+
+        # Проверяем введенные данные
+        if not username:
+            messagebox.showerror("Ошибка", "Введите логин")
+            return
+
         if not password:
             messagebox.showerror("Ошибка", "Введите пароль")
             return
 
-        if not hasattr(self, "current_challenge_hash"):
-            messagebox.showerror("Ошибка", "Сначала получите слово-вызов")
+        # Проверяем, сохранен ли закрытый ключ
+        if not self.auth_client.user_private_key:
+            messagebox.showerror("Ошибка", "Сначала сохраните закрытый ключ")
             return
 
-        # Хешируем пароль
-        password_hash = self.hash_password(password)
+        self.current_username = username
 
-        # Вычисляем супер-хеш
-        super_hash = hashlib.sha1(
-            (password_hash + self.current_challenge_hash).encode()
-        ).hexdigest()
+        # Очищаем лог и начинаем процесс авторизации
+        self.info_text.config(state=tk.NORMAL)
+        self.info_text.delete(1.0, tk.END)
+        self.info_text.config(state=tk.DISABLED)
 
-        self.super_hash_display.config(state=tk.NORMAL)
-        self.super_hash_display.delete(1.0, tk.END)
-        self.super_hash_display.insert(tk.END, super_hash)
-        self.super_hash_display.config(state=tk.DISABLED)
+        self.log_message("=== НАЧАЛО АВТОРИЗАЦИИ ===")
+        self.log_message(f"Пользователь: {username}")
+        self.log_message(
+            f"Используется закрытый ключ: {self.auth_client.user_private_key[:30]}..."
+        )
+        self.log_message(
+            f"Статус соединения: {'Подключено' if self.auth_client.connected else 'Отключено'}"
+        )
 
-        self.login_result.delete(1.0, tk.END)
-        self.login_result.insert(tk.END, f"Супер-хеш вычислен")
+        try:
+            # ШАГ 1: Получение слова-вызова
+            self.log_message("\n--- Получение слова-вызова ---")
+            self.log_message("Отправка запроса на сервер...")
 
-    def verify_authentication(self):
-        """Проверка супер-хеша"""
-        if not self.current_username:
-            messagebox.showerror("Ошибка", "Сначала выполните шаг 1")
-            return
+            response = self.auth_client.get_challenge(username)
+            parts = response.split("|")
 
-        # Получаем супер-хеш из поля
-        self.super_hash_display.config(state=tk.NORMAL)
-        super_hash = self.super_hash_display.get(1.0, tk.END).strip()
-        self.super_hash_display.config(state=tk.DISABLED)
+            if parts[0] == "CHALLENGE_RESULT" and parts[1] == "SUCCESS":
+                challenge_hash = parts[2]
+                self.log_message(f"  Слово-вызов получено: {challenge_hash}")
 
-        if not super_hash or super_hash == "Супер-хеш появится здесь после вычисления":
-            messagebox.showerror("Ошибка", "Сначала вычислите супер-хеш")
-            return
+                # Сохраняем хеш слова-вызова
+                self.current_challenge_hash = challenge_hash
 
-        # Отправляем супер-хеш на сервер для проверки
-        response = self.auth_client.verify_auth(self.current_username, super_hash)
-        parts = response.split("|")
+                # ШАГ 2: Создание супер-хеша
+                self.log_message("\n--- Создание супер-хеша ---")
+                self.log_message("Хеширование пароля...")
 
-        self.login_result.delete(1.0, tk.END)
-        if parts[0] == "AUTH_RESULT":
-            success = parts[1] == "True"
-            message = parts[2]
-            self.login_result.insert(tk.END, f"{message}")
-        else:
-            self.login_result.insert(tk.END, f"Ошибка: {response}")
+                # Хешируем пароль
+                password_hash = self.hash_password(password)
+                self.log_message(f"  Хеш пароля: {password_hash}")
 
-    def register_user(self):
-        """Регистрация нового пользователя"""
-        username = self.reg_username.get().strip()
-        password = self.reg_password.get()
+                # Вычисляем супер-хеш
+                self.log_message("Вычисление супер-хеша...")
+                super_hash = hashlib.sha1(
+                    (password_hash + self.current_challenge_hash).encode()
+                ).hexdigest()
 
-        if not username or not password:
-            messagebox.showerror("Ошибка", "Заполните все поля")
-            return
+                self.log_message(f"  Супер-хеш вычислен: {super_hash}")
 
-        # Отправляем запрос на регистрацию на сервер
-        response = self.auth_client.register(username, password)
-        parts = response.split("|")
+                # ШАГ 3: Отправка супер-хеша
+                self.log_message("\n--- Отправка супер-хеша ---")
+                self.log_message("Отправка супер-хеша на сервер...")
 
-        if parts[0] == "REGISTER_RESULT" and parts[1] == "True":
-            self.reg_result.delete(1.0, tk.END)
-            self.reg_result.insert(
-                tk.END,
-                f"Пользователь '{username}' успешно зарегистрирован!\n\n"
-                f"Детали:\n"
-                f"• Логин: {username}\n"
-                f"• Пароль: {password} (хеширован SHA-1)",
-            )
-            # Очищаем поля после успешной регистрации
-            self.reg_username.delete(0, tk.END)
-            self.reg_password.delete(0, tk.END)
-        else:
-            error_message = parts[2] if len(parts) > 2 else "Неизвестная ошибка"
-            messagebox.showerror("Ошибка", error_message)
+                # time.sleep(6)
+
+                response = self.auth_client.verify_auth(username, super_hash)
+                parts = response.split("|")
+
+                # ШАГ 4: Получение ответа от Клиента1
+                self.log_message("\n--- Получение ответа от сервера ---")
+
+                if parts[0] == "AUTH_RESULT":
+                    success = parts[1] == "True"
+                    message = parts[2]
+
+                    if success:
+                        self.log_message(f"УСПЕХ: {message}")
+                        self.log_message(
+                            f"Сохраненный закрытый ключ: {self.auth_client.user_private_key[:30]}..."
+                        )
+                        self.log_message("\n=== АВТОРИЗАЦИЯ УСПЕШНО ЗАВЕРШЕНА ===")
+                        messagebox.showinfo("Успех", "Авторизация прошла успешно!")
+                    else:
+                        if "Срок действия слова-вызова истек" in message:
+                            self.log_message(f"Слово-вызов просрочен: {message}")
+                            self.authenticate()
+                            return
+                        else:
+                            self.log_message(f"ОШИБКА: {message}")
+                        self.log_message("\n=== АВТОРИЗАЦИЯ НЕ УДАЛАСЬ ===")
+                        messagebox.showerror(
+                            "Ошибка", f"Авторизация не удалась: {message}"
+                        )
+
+            else:
+                error_message = parts[2] if len(parts) > 2 else "Неизвестная ошибка"
+                self.log_message(f"Ошибка получения слова-вызова: {error_message}")
+                self.log_message("\n=== АВТОРИЗАЦИЯ НЕ УДАЛАСЬ ===")
+                messagebox.showerror("Ошибка", f"{error_message}")
+
+        except Exception as e:
+            error_msg = f"Ошибка во время авторизации: {str(e)}"
+            self.log_message(f"{error_msg}")
+            self.log_message("\n=== АВТОРИЗАЦИЯ НЕ УДАЛАСЬ ===")
+            messagebox.showerror("Ошибка", error_msg)
+
+    def on_closing(self):
+        """Обработка закрытия окна"""
+        if self.auth_client.connected:
+            self.auth_client.disconnect()
+            self.log_message("Соединение закрыто")
+        self.root.destroy()
 
 
 def main():
     root = tk.Tk()
-    app = AuthApp(root)
+    app = AuthClientApp(root)
     root.mainloop()
 
 

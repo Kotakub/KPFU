@@ -28,14 +28,46 @@ BRESENHAM_CIRCLE = [
 def algorithm_FAST(image: Image, threshold: int = 30):
     Y, X = image.shape[0], image.shape[1]
     keypoints = []
+
+    test_indices = [0, 4, 8, 12]
+
     for y in range(3, Y - 3):
         for x in range(3, X - 3):
             center_color = image[y, x]
 
+            fast_check = False
+            for i in test_indices:
+                dx1, dy1 = BRESENHAM_CIRCLE[i]
+                dx2, dy2 = BRESENHAM_CIRCLE[(i + 4) % 16]
+                dx3, dy3 = BRESENHAM_CIRCLE[(i + 8) % 16]
+
+                col1 = image[y + dy1, x + dx1]
+                col2 = image[y + dy2, x + dx2]
+                col3 = image[y + dy3, x + dx3]
+
+                if (
+                    col1 > center_color + threshold
+                    and col2 > center_color + threshold
+                    and col3 > center_color + threshold
+                ):
+                    fast_check = True
+                    break
+
+                if (
+                    col1 < center_color - threshold
+                    and col2 < center_color - threshold
+                    and col3 < center_color - threshold
+                ):
+                    fast_check = True
+                    break
+
+            if not fast_check:
+                continue
+
             max_k = 0
             k = 0
-            for point in BRESENHAM_CIRCLE:
-                dx, dy = point
+
+            for dx, dy in BRESENHAM_CIRCLE:
                 cur_col = image[y + dy, x + dx]
                 if cur_col > center_color + threshold:
                     k += 1
@@ -43,17 +75,17 @@ def algorithm_FAST(image: Image, threshold: int = 30):
                     k = 0
                 max_k = max(max_k, k)
 
+            # Проверяем точки, которые значительно темнее
             k = 0
-            for point in BRESENHAM_CIRCLE:
-                dx, dy = point
+            for dx, dy in BRESENHAM_CIRCLE:
                 cur_col = image[y + dy, x + dx]
                 if cur_col < center_color - threshold:
                     k += 1
                 else:
                     k = 0
-
                 max_k = max(max_k, k)
 
+            # Если найдена непрерывная последовательность из 12+ точек
             if max_k >= 12:
                 keypoints.append((x, y))
 
@@ -71,8 +103,6 @@ def Harris_detector(
     Iy = use_Sobel_filter(image=image, sobel_part=Gy)
 
     gaus_filter = get_filter(size=filter_size)
-    max_R = 0
-    min_R = float("inf")
     filtered_keypoints = []
     for x, y in keypoints:
         if (
@@ -228,7 +258,7 @@ def get_descriptor(image: Image, oriented_keypoints, point_pairs, patch_size: in
 
 if __name__ == "__main__":
     # original_image = np.array(Image.open("4 GRADE/Files/box_in_scene.png"))
-    original_image = np.array(Image.open("4 GRADE/Files/box.png"))
+    original_image = np.array(Image.open("4 GRADE/Files/box_resized.png"))
     bicolor_image = get_bicolor_image(image=original_image)
     blurred_image = get_blurred_image(image=bicolor_image, filterSize=5)
 

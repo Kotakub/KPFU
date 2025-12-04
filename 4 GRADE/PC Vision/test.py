@@ -2,19 +2,116 @@ import numpy as np
 from PIL import Image
 import matplotlib.pyplot as plt
 import math
+import cv2  # добавим для удобства отладки
 from lab1 import *
 from lab3 import *
 from lab5 import *
-from lab6 import *
 
 
-def estimate_affine_transform(src_points, dst_points):
-    """
-    Оценка аффинного преобразования по точкам соответствия
-    """
-    if len(src_points) < 3:
-        return None
+def ORB_detector(image, patch_size: int = 31):
+    keypoints_fast = algorithm_FAST(image=image)
+    filtered_keypoints = Harris_detector(image=image, keypoints=keypoints_fast)
 
+    filtered_keypoints = sorted(filtered_keypoints, key=lambda kp: kp[2], reverse=True)
+    # Ограничиваем количество ключевых точек
+    final_keypoints = [(x, y) for x, y, _ in filtered_keypoints[:500]]
+
+    oriented_keypoints = get_orientation(
+        image=image, keypoints=final_keypoints, patch_size=patch_size
+    )
+
+    point_pairs = generate_point_pairs(n=256)
+
+    valid_keypoints, descriptors = get_descriptor(
+        image=image,
+        oriented_keypoints=oriented_keypoints,
+        point_pairs=point_pairs,
+    )
+
+    keypoints_info = []
+    valid_descriptors = []
+
+    for i, (x, y, angle) in enumerate(valid_keypoints):
+        if i < len(descriptors):
+            keypoints_info.append(
+                {
+                    "coords": (x, y),
+                    "angle": angle,
+                    "size": patch_size,
+                }
+            )
+            valid_descriptors.append(descriptors[i])
+
+    return keypoints_info, valid_descriptors
+
+
+def match_descriptors(descriptor1, descriptor2):
+    matches = []
+
+    for i, desc1 in enumerate(descriptor1):
+        distances = []
+        for j, desc2 in enumerate(descriptor2):
+            dist = hamming_distance(desc1, desc2)
+            distances.append((j, dist))
+
+        if len(distances) >= 2:
+            distances.sort(key=lambda dist: dist[1])
+            best_idx, best_dist = distances[0]
+            second_idx, second_dist = distances[1]
+
+            matches.append(
+                {
+                    "i": i,
+                    "best_j": best_idx,
+                    "best_dist": best_dist,
+                    "second_dist": second_dist,
+                }
+            )
+
+    return matches
+
+
+def hamming_distance(desc1, desc2):
+    if len(desc1) != len(desc2):
+        return float("inf")
+
+    distance = 0
+    for d1, d2 in zip(desc1, desc2):
+        if d1 != d2:
+            distance += 1
+
+    return distance
+
+
+def LOWE_test(matches, threshold: float = 0.975):
+    print("LOWE_TEST")
+    filtered_matches = []
+    for match in matches:
+        if match["second_dist"] > 0:
+            ratio = match["best_dist"] / match["second_dist"]
+
+            if ratio < threshold:
+                filtered_matches.append(match)
+    return filtered_matches
+
+
+def Cross_Check_test(descriptor1, descriptor2, LOWE_matches):
+    reverse_matches = match_descriptors(
+        descriptor1=descriptor2, descriptor2=descriptor1
+    )
+    cross_check_matches = []
+    for lowe_match in LOWE_matches:
+        i = lowe_match["i"]
+        best_j = lowe_match["best_j"]
+
+        for rev_match in reverse_matches:
+            if rev_match["best_j"] == i and rev_match["i"] == best_j:
+                cross_check_matches.append(lowe_match)
+                break
+    return cross_check_matches
+
+
+def affine_transform(src_points, dst_points):
     A = []
     b = []
 
@@ -27,7 +124,6 @@ def estimate_affine_transform(src_points, dst_points):
     b = np.array(b)
 
     try:
-        # Решаем СЛАУ методом наименьших квадратов
         params = np.linalg.lstsq(A, b, rcond=None)[0]
         M = params.reshape(2, 3)
         return M
@@ -42,18 +138,12 @@ def apply_affine_transform(points, M):
 
 
 def calculate_reprojection_error(src_points, dst_points, transform):
-    if transform is None:
-        return float("inf")
-
     transformed_points = apply_affine_transform(src_points, transform)
     errors = np.linalg.norm(transformed_points - dst_points, axis=1)
     return errors
 
 
-def RANSAC(
-    keypoints1, keypoints2, matches, threshold=5.0, max_iterations=1000, confidence=0.99
-):
-
+def RANSAC(keypoints1, keypoints2, matches, threshold=5.0, max_iterations=1000):
     src_points = []
     dst_points = []
 
@@ -67,78 +157,158 @@ def RANSAC(
             src_points.append([x1, y1])
             dst_points.append([x2, y2])
 
-    src_points = np.array(src_points)
-    dst_points = np.array(dst_points)
-
     if len(src_points) < 3:
         return None, []
 
-    min_points = 3
+    src_points = np.array(src_points)
+    dst_points = np.array(dst_points)
 
     best_inliers = []
     best_transform = None
+    max_inliers = 0
 
     iterations = 0
     while iterations < max_iterations:
-        # 1. Случайный выбор минимального множества точек
-        if len(src_points) < min_points:
-            break
-
-        indices = np.random.choice(len(src_points), min_points, replace=False)
+        indices = np.random.choice(len(src_points), 3, replace=False)
         src_sample = src_points[indices]
         dst_sample = dst_points[indices]
 
-        # 2. Оценка параметров аффинного преобразования
-        transform = estimate_affine_transform(src_sample, dst_sample)
+        transform = affine_transform(src_sample, dst_sample)
 
-        # 3. Вычисление ошибок для всех точек
+        if transform is None:
+            iterations += 1
+            continue
+
         errors = calculate_reprojection_error(src_points, dst_points, transform)
-
-        # 4. Определение inlier'ов
         inliers = np.where(errors < threshold)[0]
 
-        # 5. Обновление лучшей модели
-        if len(inliers) > len(best_inliers):
+        if len(inliers) > max_inliers:
+            max_inliers = len(inliers)
             best_inliers = inliers
             best_transform = transform
 
         iterations += 1
 
-    # Оценка финальной модели по всем inlier'ам методом наименьших квадратов
-    if len(best_inliers) >= min_points:
+    if best_transform is not None and len(best_inliers) > 0:
         src_inliers = src_points[best_inliers]
         dst_inliers = dst_points[best_inliers]
-        best_transform = estimate_affine_transform(src_inliers, dst_inliers)
+        best_transform = affine_transform(src_inliers, dst_inliers)
 
     return best_transform, best_inliers
 
 
-def visualize_matches(
-    image1, image2, keypoints1, keypoints2, matches, transform, inliers=None
+def get_box_corners(box_image):
+    height, width = box_image.shape[:2]
+    corners = np.array(
+        [[0, 0], [width, 0], [width, height], [0, height]], dtype=np.float32
+    )
+    return corners
+
+
+def draw_matches_and_box(
+    box_image, scene_image, keypoints1, keypoints2, matches, transform
 ):
-    """
-    Визуализация сопоставлений с выделением inlier'ов и outlier'ов
-    и обводкой объекта полигоном на втором изображении
-    """
-    fig, ax = plt.subplots(1, 2, figsize=(15, 7))
+    fig, axes = plt.subplots(1, 2, figsize=(15, 8))
 
-    ax[0].imshow(image1, cmap="gray")
-    ax[0].set_title("Query Image (Box)")
+    axes[0].imshow(box_image, cmap="gray")
+    axes[0].set_title("Объект (box.png)")
 
-    ax[1].imshow(image2, cmap="gray")
-    ax[1].set_title("Test Image (Box in Scene)")
+    # Отмечаем ключевые точки на объекте
+    xs = [kp["coords"][0] for kp in keypoints1]
+    ys = [kp["coords"][1] for kp in keypoints1]
+    axes[0].scatter(
+        xs, ys, c="red", s=10, marker="o", edgecolors="white", linewidths=0.5
+    )
+    axes[0].axis("off")
 
-    # Отображаем все ключевые точки
-    for kp in keypoints1:
-        x, y = kp["coords"]
-        ax[0].plot(x, y, "ro", markersize=2)
+    axes[1].imshow(scene_image, cmap="gray")
+    axes[1].set_title("Сцена с объектом (box_in_scene.png)")
 
-    for kp in keypoints2:
-        x, y = kp["coords"]
-        ax[1].plot(x, y, "ro", markersize=2)
+    # Отмечаем ключевые точки на сцене
+    xs = [kp["coords"][0] for kp in keypoints2]
+    ys = [kp["coords"][1] for kp in keypoints2]
+    axes[1].scatter(
+        xs, ys, c="red", s=10, marker="o", edgecolors="white", linewidths=0.5
+    )
+    axes[1].axis("off")
 
-    # Отображаем сопоставления
-    for i, match in enumerate(matches):
+    if transform is not None:
+        box_corners = get_box_corners(box_image)
+        transformed_corners = apply_affine_transform(box_corners, transform)
+
+        for i in range(len(transformed_corners)):
+            start = transformed_corners[i]
+            end = transformed_corners[(i + 1) % len(transformed_corners)]
+            axes[1].plot([start[0], end[0]], [start[1], end[1]], "g-", linewidth=2)
+
+        axes[1].scatter(
+            transformed_corners[:, 0],
+            transformed_corners[:, 1],
+            c="green",
+            s=50,
+            marker="s",
+        )
+
+        # Отображаем совпадения
+        for match in matches[:20]:  # Показываем только первые 20 совпадений
+            kp1_idx = match["i"]
+            kp2_idx = match["best_j"]
+
+            if kp1_idx < len(keypoints1) and kp2_idx < len(keypoints2):
+                x1, y1 = keypoints1[kp1_idx]["coords"]
+                x2, y2 = keypoints2[kp2_idx]["coords"]
+
+                # Линия от точки на объекте к соответствующей точке на сцене
+                axes[1].plot(
+                    [x2, transformed_corners.mean(axis=0)[0]],
+                    [y2, transformed_corners.mean(axis=0)[1]],
+                    "y-",
+                    linewidth=0.5,
+                    alpha=0.5,
+                )
+
+    plt.tight_layout()
+    plt.show()
+
+
+def visualize_matches_with_lines(
+    box_image, scene_image, keypoints1, keypoints2, matches
+):
+    fig = plt.figure(figsize=(15, 8))
+
+    # Создаем композитное изображение
+    h1, w1 = box_image.shape
+    h2, w2 = scene_image.shape
+
+    max_h = max(h1, h2)
+    composite = np.ones((max_h, w1 + w2 + 20), dtype=np.uint8) * 255
+
+    composite[:h1, :w1] = box_image
+    composite[:h2, w1 + 20 : w1 + w2 + 20] = scene_image
+
+    plt.imshow(composite, cmap="gray")
+    plt.title("Сопоставления ключевых точек")
+
+    # Отмечаем ключевые точки на объекте
+    xs1 = [kp["coords"][0] for kp in keypoints1]
+    ys1 = [kp["coords"][1] for kp in keypoints1]
+    plt.scatter(xs1, ys1, c="red", s=20, marker="o", edgecolors="white", linewidths=0.5)
+
+    # Отмечаем ключевые точки на сцене
+    xs2 = [kp["coords"][0] for kp in keypoints2]
+    ys2 = [kp["coords"][1] for kp in keypoints2]
+    plt.scatter(
+        [x + w1 + 20 for x in xs2],
+        ys2,
+        c="red",
+        s=20,
+        marker="o",
+        edgecolors="white",
+        linewidths=0.5,
+    )
+
+    # Рисуем линии совпадений
+    for match in matches[:30]:  # Показываем только первые 30 совпадений
         kp1_idx = match["i"]
         kp2_idx = match["best_j"]
 
@@ -146,150 +316,148 @@ def visualize_matches(
             x1, y1 = keypoints1[kp1_idx]["coords"]
             x2, y2 = keypoints2[kp2_idx]["coords"]
 
-            color = "green" if (inliers is not None and i in inliers) else "red"
-            linewidth = 2 if (inliers is not None and i in inliers) else 0.5
+            plt.plot([x1, x2 + w1 + 20], [y1, y2], "y-", linewidth=0.5, alpha=0.7)
 
-            # Линия соединения
-            fig.canvas.draw()
-            transFigure = fig.transFigure.inverted()
-            coord1 = transFigure.transform(ax[0].transData.transform([x1, y1]))
-            coord2 = transFigure.transform(ax[1].transData.transform([x2, y2]))
-
-            line = plt.Line2D(
-                (coord1[0], coord2[0]),
-                (coord1[1], coord2[1]),
-                transform=fig.transFigure,
-                color=color,
-                linewidth=linewidth,
-                alpha=0.7,
-            )
-            fig.lines.append(line)
-
-    # Отрисовка полигона на втором изображении
-    if transform is not None:
-        # Получаем углы объекта с первого изображения
-        h, w = image1.shape
-        corners = np.array(
-            [
-                [0, 0, 1],  # левый верхний
-                [w - 1, 0, 1],  # правый верхний
-                [w - 1, h - 1, 1],  # правый нижний
-                [0, h - 1, 1],  # левый нижний
-            ]
-        )
-
-        # Преобразуем углы с помощью аффинного преобразования
-        # Правильное умножение матриц: (2,3) x (4,3)^T = (2,4)
-        transformed_corners = (transform @ corners.T).T
-
-        # Рисуем полигон (замыкаем контур, добавляя первую точку в конец)
-        polygon_points = np.vstack([transformed_corners, transformed_corners[0]])
-        ax[1].plot(
-            polygon_points[:, 0],
-            polygon_points[:, 1],
-            "b-",
-            linewidth=3,
-            label="Detected Object",
-        )
-
-        # Альтернативный вариант с Polygon (более красивый)
-        polygon = plt.Polygon(
-            transformed_corners[:, :2],
-            fill=False,
-            edgecolor="blue",
-            linewidth=3,
-            label="Detected Object",
-        )
-        ax[1].add_patch(polygon)
-
-        # Отмечаем углы полигона
-        ax[1].plot(
-            transformed_corners[:, 0],
-            transformed_corners[:, 1],
-            "bo",
-            markersize=8,
-            markerfacecolor="yellow",
-        )
-
-    ax[1].legend()
+    plt.axis("off")
     plt.tight_layout()
     plt.show()
 
 
-def transform_keypoints(keypoints, transform):
-    """
-    Применение аффинного преобразования к ключевым точкам
-    """
-    if transform is None:
-        return []
+def visualize_keypoints(image, keypoints, title="Keypoints"):
+    """Визуализация ключевых точек на изображении"""
+    plt.figure(figsize=(10, 8))
+    plt.imshow(image, cmap="gray")
 
-    transformed_kps = []
-    for kp in keypoints:
-        x, y = kp["coords"]
-        point = np.array([x, y, 1])
-        transformed = transform @ point.reshape(3, 1)
-        new_x, new_y = transformed[0, 0], transformed[1, 0]
-        transformed_kps.append(
-            {"coords": (new_x, new_y), "angle": kp["angle"], "size": kp["size"]}
-        )
+    xs = [kp["coords"][0] for kp in keypoints]
+    ys = [kp["coords"][1] for kp in keypoints]
 
-    return transformed_kps
+    plt.scatter(
+        xs, ys, c="red", s=30, marker="o", edgecolors="white", linewidths=0.5, alpha=0.7
+    )
+    plt.title(f"{title} ({len(keypoints)} точек)")
+    plt.axis("off")
+    plt.tight_layout()
+    plt.show()
 
 
 if __name__ == "__main__":
+    # Загружаем изображения
+    box_image = Image.open("4 GRADE/Files/box.png").convert("L")
+    scene_image = Image.open("4 GRADE/Files/box_in_scene.png").convert("L")
 
-    scene_image = Image.open("4 GRADE/Files/box_in_scene.png")
-    X, Y = scene_image.size
-    new_size = (int(X * 1.75), int(Y * 1.75))
-    resized_box = scene_image.resize(new_size)
-    resized_box.save("4 GRADE/Files/scene_resized.png")
+    print(f"Размер box.png: {box_image.size}")
+    print(f"Размер box_in_scene.png: {scene_image.size}")
 
-    box_image = np.array(Image.open("4 GRADE/Files/box.png"))
-    scene_image = np.array(Image.open("4 GRADE/Files/scene_resized.png"))
+    # Преобразуем в numpy массивы
+    box_array = np.array(box_image)
+    scene_array = np.array(scene_image)
 
-    blurred_box = get_blurred_image(image=box_image, filterSize=3)
-    blurred_scene = get_blurred_image(image=scene_image, filterSize=5)
+    # Применяем небольшое размытие для уменьшения шума
+    blurred_box = get_blurred_image(image=box_array, filterSize=3)
+    blurred_scene = get_blurred_image(image=scene_array, filterSize=3)
 
-    keypoints_box, descriptors_box = ORB_detector(image=blurred_box)
-    keypoints_scene, descriptors_scene = ORB_detector(image=blurred_scene)
+    # Детектируем ключевые точки
+    print("\nДетектируем ключевые точки на объекте...")
+    keypoints_box, descriptors_box = ORB_detector(image=blurred_box, patch_size=31)
+    print(f"Найдено ключевых точек на объекте: {len(keypoints_box)}")
 
+    print("\nДетектируем ключевые точки на сцене...")
+    keypoints_scene, descriptors_scene = ORB_detector(
+        image=blurred_scene, patch_size=31
+    )
+    print(f"Найдено ключевых точек на сцене: {len(keypoints_scene)}")
+
+    # Визуализация ключевых точек
+    visualize_keypoints(box_array, keypoints_box, "Ключевые точки на объекте")
+    visualize_keypoints(scene_array, keypoints_scene, "Ключевые точки на сцене")
+
+    # Сопоставление дескрипторов
+    print("\nСопоставляем дескрипторы...")
     descriptor_matches = match_descriptors(
         descriptor1=descriptors_box, descriptor2=descriptors_scene
     )
+    print(f"Все сопоставления: {len(descriptor_matches)}")
 
-    LOWE_matches = LOWE_test(descriptor_matches)
+    # Тест Lowe
+    print("\nПрименяем тест Lowe...")
+    LOWE_matches = LOWE_test(descriptor_matches, threshold=0.97)
+    print(f"Сопоставления после теста Lowe: {len(LOWE_matches)}")
+
+    # Cross Check
+    print("\nПрименяем Cross Check...")
     cross_check_matches = Cross_Check_test(
         descriptor1=descriptors_box,
         descriptor2=descriptors_scene,
         LOWE_matches=LOWE_matches,
     )
+    print(f"Сопоставления после Cross Check: {len(cross_check_matches)}")
 
-    print(f"Всего сопоставлений: {len(descriptor_matches)}")
-    print(f"После теста Лоу: {len(LOWE_matches)}")
-    print(f"После кросс-чека: {len(cross_check_matches)}")
+    if len(cross_check_matches) < 3:
+        print("\nОШИБКА: Слишком мало совпадений для RANSAC!")
+        print("Возможные причины:")
+        print("1. Объекта нет на сцене")
+        print("2. Параметры детектора слишком строгие")
+        print("3. Проблема с дескрипторами")
 
-    # Применяем RANSAC для аффинного преобразования
-    affine_transform, affine_inliers = RANSAC(
-        keypoints_box,
-        keypoints_scene,
-        cross_check_matches,
-        threshold=3.0,
-        max_iterations=1000,
-    )
+        # Показываем что есть
+        fig, axes = plt.subplots(1, 2, figsize=(15, 8))
+        axes[0].imshow(box_array, cmap="gray")
+        axes[0].set_title(f"Объект ({len(keypoints_box)} точек)")
+        axes[0].axis("off")
 
-    print(f"Аффинное преобразование - Inlier'ов: {len(affine_inliers)}")
-    if affine_transform is not None:
-        print("Матрица аффинного преобразования:")
-        print(affine_transform)
-        print(f"Формат матрицы: [[m1, m2, tx], [m3, m4, ty]]")
+        axes[1].imshow(scene_array, cmap="gray")
+        axes[1].set_title(f"Сцена ({len(keypoints_scene)} точек)")
+        axes[1].axis("off")
+        plt.show()
 
-    # Визуализация результатов
-    visualize_matches(
-        blurred_box,
-        blurred_scene,
-        keypoints_box,
-        keypoints_scene,
-        cross_check_matches,
-        affine_transform,
-        affine_inliers,
-    )
+    else:
+        # RANSAC
+        print("\nПрименяем RANSAC...")
+        transform, inliers = RANSAC(
+            keypoints_box,
+            keypoints_scene,
+            cross_check_matches,
+            threshold=10.0,  # Увеличиваем порог для большей гибкости
+            max_iterations=2000,
+        )
+
+        if transform is not None:
+            print(f"\nУСПЕХ: Найдено {len(inliers)} инлайнеров")
+            print(f"Матрица преобразования:\n{transform}")
+
+            # Проверяем преобразование
+            box_corners = get_box_corners(box_array)
+            transformed_corners = apply_affine_transform(box_corners, transform)
+
+            print(f"\nУглы объекта на сцене:")
+            for i, corner in enumerate(transformed_corners):
+                print(f"Угол {i}: {corner}")
+
+            # Визуализация
+            draw_matches_and_box(
+                box_array,
+                scene_array,
+                keypoints_box,
+                keypoints_scene,
+                cross_check_matches,
+                transform,
+            )
+
+            visualize_matches_with_lines(
+                box_array,
+                scene_array,
+                keypoints_box,
+                keypoints_scene,
+                cross_check_matches,
+            )
+        else:
+            print("\nНе удалось найти преобразование")
+
+            # Показываем совпадения без преобразования
+            visualize_matches_with_lines(
+                box_array,
+                scene_array,
+                keypoints_box,
+                keypoints_scene,
+                cross_check_matches,
+            )
