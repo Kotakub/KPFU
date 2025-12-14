@@ -1,0 +1,3 @@
+t nizkaya => V nizkaya
+t srednaya => V srednaya
+t visokaya => V visokaya

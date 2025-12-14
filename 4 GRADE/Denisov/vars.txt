@@ -1,0 +1,2 @@
+t 22 nizkaya 0 0 20 srednaya 10 20 30 visokaya 20 60 60
+V 0 nizkaya 0 0 400 srednaya 200 400 600 visokaya 400 1200 1200
