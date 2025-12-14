@@ -3,9 +3,12 @@ import threading
 import hashlib
 import sqlite3
 import secrets
-from datetime import datetime, timedelta
 import random
 import tkinter as tk
+import math
+import struct
+
+from datetime import datetime, timedelta
 from tkinter import ttk, messagebox, scrolledtext
 
 
@@ -94,12 +97,220 @@ class RSA:
         return {"public_key": (e, n), "private_key": (d, n), "primes": (p, q)}
 
 
+class SolovayStrassen:
+    @staticmethod
+    def jacobi_symbol(a, n):
+        """Вычисление символа Якоби (a/n)"""
+        if a == 0:
+            return 0
+        if a == 1:
+            return 1
+
+        result = 1
+
+        # Обработка отрицательного a
+        if a < 0:
+            a = -a
+            if n % 4 == 3:
+                result = -result
+
+        # Избавление от четных a
+        while a % 2 == 0:
+            if n % 8 == 3 or n % 8 == 5:
+                result = -result
+            a //= 2
+
+        # Квадратичный закон взаимности
+        if a % 4 == 3 and n % 4 == 3:
+            result = -result
+
+        # Рекурсивный вызов с заменой местами
+        if a > 1:
+            return result * SolovayStrassen.jacobi_symbol(n % a, a)
+
+        return result
+
+    @staticmethod
+    def solovay_strassen(n, k=10):
+        """
+        Тест Соловея-Штрассена на простоту
+
+        Параметры:
+        n - число для проверки
+        k - количество итераций (точность теста)
+
+        Возвращает:
+        True - если n вероятно простое
+        False - если n составное
+        """
+
+        # Проверка тривиальных случаев
+        if n < 2:
+            return False
+        if n == 2 or n == 3:
+            return True
+        if n % 2 == 0:
+            return False
+
+        for _ in range(k):
+            # Выбираем случайное a в диапазоне [2, n-1]
+            a = random.randint(2, n - 1)
+
+            # Проверяем НОД(a, n) = 1
+            if math.gcd(a, n) > 1:
+                return False
+
+            # Вычисляем символ Якоби
+            jacobi = SolovayStrassen.jacobi_symbol(a, n)
+            if jacobi == 0:
+                return False
+
+            # Вычисляем a^((n-1)/2) mod n
+            power = pow(a, (n - 1) // 2, n)
+
+            # Сравниваем символ Якоби с a^((n-1)/2) mod n
+            jacobi_mod = jacobi % n
+
+            # Если не выполняется условие теста
+            if power != jacobi_mod:
+                return False
+
+        return True
+
+
+class ConnectionKeys:
+    """Класс для управления ключами соединения между клиентами"""
+
+    def __init__(self, log_callback=None):
+        self.log_callback = log_callback
+
+        self.connection_public_key_e = None
+        self.connection_public_key_n = None
+        self.connection_private_key_d = None
+        self.connection_rsa_keys = None
+
+        # Словарь для хранения ключей по username (для поддержки множественных подключений)
+        self.client_keys = {}
+        self.dh_params_by_user = {}
+
+    def log(self, message):
+        if self.log_callback:
+            self.log_callback(message)
+
+    def generate_connection_keys(self, client_id=None):
+        """Генерация RSA ключей для соединения с client2"""
+        self.log("Генерация RSA ключей для соединения...")
+
+        keys = RSA.generate_keys(bits=256)
+
+        public_key_e = str(keys["public_key"][0])  # e
+        public_key_n = str(keys["public_key"][1])  # n
+        private_key_d = str(keys["private_key"][0])  # d
+
+        # Сохраняем ключи
+        key_data = {
+            "public_key_e": public_key_e,
+            "public_key_n": public_key_n,
+            "private_key_d": private_key_d,
+            "keys": keys,
+        }
+
+        if client_id:
+            self.client_keys[client_id] = key_data
+
+        self.connection_public_key_e = public_key_e
+        self.connection_public_key_n = public_key_n
+        self.connection_private_key_d = private_key_d
+        self.connection_rsa_keys = keys
+
+        self.log("RSA ключи для соединения сгенерированы:")
+        self.log(f"  Открытый ключ e: {public_key_e[:10]}...")
+        self.log(f"  Открытый ключ n: {public_key_n[:10]}...")
+        self.log(f"  Закрытый ключ d: {private_key_d[:10]}...")
+
+        return key_data
+
+    def generate_dh_params(self, username):
+        """Генерация параметров для Диффи-Хеллмана"""
+        self.log("\n--- ГЕНЕРАЦИЯ ПАРАМЕТРОВ ДЛЯ ДИФФИ-ХЕЛЛМАНА ---")
+
+        # Генерируем g (32 бита) - простое число
+        self.log("Генерация g (32 бита) - простое число...")
+        g = RSA.generate_prime(bits=32)
+        self.log(f"  g сгенерирован: {g}")
+
+        # Генерируем a (128 бит) - нечетное число
+        self.log("Генерация a (128 бит) - нечетное число...")
+        a = random.getrandbits(128)
+        # Делаем число нечетным
+        a |= 1
+        self.log(f"  a сгенерирован: {a}")
+
+        # Генерируем p (512 бит) - простое число
+        self.log("Генерация p (512 бит) - простое число...")
+        p = RSA.generate_prime(bits=512)
+        self.log(f"  p сгенерирован (первые 20 цифр): {str(p)[:20]}...")
+
+        # Вычисляем A = g^a mod p
+        self.log("Вычисление A = g^a mod p...")
+        A = pow(g, a, p)
+        self.log(f"  A вычислен (первые 20 цифр): {str(A)[:20]}...")
+
+        params = {"g": g, "a": a, "p": p, "A": A}
+
+        self.log("Параметры Диффи-Хеллмана сгенерированы успешно")
+        self.dh_params_by_user[username] = params
+        return params
+
+    def rsa_encrypt(self, data_str, d, n):
+        """Шифрование с помощью RSA (используя закрытый ключ для подписи)"""
+        # Преобразуем строку в число
+        data_int = int.from_bytes(data_str.encode("utf-8"), "big")
+
+        # Подписываем (шифруем закрытым ключом)
+        encrypted = pow(data_int, int(d), int(n))
+
+        return str(encrypted)
+
+    def prepare_dh_data_for_client(self, client_id, dh_params):
+        """Подготовка данных для отправки client2"""
+        self.log("\n--- ПОДГОТОВКА ДАННЫХ ДЛЯ CLIENT2 ---")
+
+        # Получаем ключи для этого клиента
+        if client_id not in self.client_keys:
+            self.generate_connection_keys(client_id)
+
+        client_keys = self.client_keys[client_id]
+
+        # Формируем строку для хеширования
+        data_str = f"{dh_params['A']},{dh_params['g']},{dh_params['p']}"
+        self.log(f"Данные для хеширования: {data_str[:50]}...")
+
+        # Вычисляем H = sha1('A,g,p')
+        H = hashlib.sha1(data_str.encode()).hexdigest()
+        self.log(f"  H вычислен: {H}")
+
+        # Вычисляем F = RSAd(A,g,p) - шифруем закрытым ключом
+        F = self.rsa_encrypt(
+            data_str, client_keys["private_key_d"], client_keys["public_key_n"]
+        )
+        self.log(f"  F вычислен (первые 30 символов): {F[:30]}...")
+
+        # Формируем ответ
+        response = {
+            "H": H,
+            "F": F,
+            "public_key_e": client_keys["public_key_e"],
+            "public_key_n": client_keys["public_key_n"],
+        }
+
+        self.log("Данные для client2 подготовлены")
+        return response
+
+
 class AuthSystem:
     def __init__(self, log_callback=None):
         self.log_callback = log_callback
-        self.public_key_e, self.public_key_n, self.private_key_d = (
-            self.generate_rsa_keys()
-        )
 
     def log(self, message):
         if self.log_callback:
@@ -121,8 +332,7 @@ class AuthSystem:
                 username TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
                 public_key_e TEXT NOT NULL,
-                public_key_n TEXT NOT NULL,
-                private_key_d TEXT NOT NULL
+                public_key_n TEXT NOT NULL
             )
         """
         )
@@ -173,16 +383,14 @@ class AuthSystem:
             self.log("Сохранение пользователя в базу данных...")
             cursor.execute(
                 """
-                INSERT INTO users (username, password_hash, public_key_e, public_key_n, 
-                                 private_key_d)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO users (username, password_hash, public_key_e, public_key_n)
+                VALUES (?, ?, ?, ?)
             """,
                 (
                     username,
                     password_hash,
                     public_key_e,
                     public_key_n,
-                    private_key_d,
                 ),
             )
 
@@ -220,7 +428,6 @@ class AuthSystem:
                 self.log(f"  Хеш пароля: {user[2][:10]}...")
                 self.log(f"  Открытый ключ e: {user[3]}")
                 self.log(f"  Открытый ключ n: {user[4][:20]}...")
-                self.log(f"  Закрытый ключ d: {user[5][:20]}...")
             else:
                 self.log(f"Пользователь '{username}' не найден")
             return user
@@ -233,12 +440,13 @@ class AuthServer:
         self.host = host
         self.port = port
         self.auth_system = AuthSystem(log_callback)
+        self.connection_keys = ConnectionKeys(log_callback)
         self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.log_callback = log_callback
 
-        # Словарь для хранения текущих вызовов по username
         self.current_challenges = {}
+        self.authenticated_clients = {}
 
     def log(self, message):
         """Логирование сообщений"""
@@ -273,6 +481,8 @@ class AuthServer:
 
     def handle_client(self, client_socket, address):
         """Обработка клиентского соединения"""
+        current_username = None  # Добавить переменную для отслеживания пользователя
+
         try:
             while True:
                 # Получаем команду от клиента
@@ -282,14 +492,32 @@ class AuthServer:
 
                 self.log(f"Получена команда от {address}: {data}")
 
+                # Сохраняем имя пользователя для команд VERIFY_AUTH
+                parts = data.split("|")
+                if len(parts) > 1:
+                    if parts[0] == "VERIFY_AUTH":
+                        current_username = parts[1]
+
                 # Обрабатываем команду
                 response = self.process_command(data)
                 client_socket.send(response.encode("utf-8"))
-                self.log(f"Отправлен ответ: {response}")
+                self.log(f"Отправлен ответ: {response[:100]}...")
+
+                if parts[0] == "VERIFY_AUTH" and current_username:
+                    response_parts = response.split("|")
+                    if (
+                        response_parts[0] == "AUTH_RESULT"
+                        and response_parts[1] == "True"
+                    ):
+                        self.handle_successful_auth(
+                            current_username, client_socket, address
+                        )
 
         except Exception as e:
             self.log(f"Ошибка обработки клиента {address}: {e}")
         finally:
+            if current_username and current_username in self.authenticated_clients:
+                del self.authenticated_clients[current_username]
             client_socket.close()
             self.log(f"Клиент {address} отключен")
 
@@ -391,15 +619,15 @@ class AuthServer:
                 # Удаляем использованный вызов
                 del self.current_challenges[username]
                 self.log("Слово-вызов удалено из памяти")
-                return True, "Аутентификация успешна!"
+                return True, "Аутентификация успешна!", True
             else:
                 self.log("Супер-хеши не совпадают!")
-                return False, "Неверный пароль"
+                return False, "Неверный пароль", False
 
         except Exception as e:
             error_msg = f"Ошибка при проверке супер-хеша: {e}"
             self.log(f"{error_msg}")
-            return False, f"Ошибка аутентификации: {e}"
+            return False, f"Ошибка аутентификации: {e}", False
 
     def process_command(self, command):
         """Обработка команд от клиента"""
@@ -437,7 +665,9 @@ class AuthServer:
                 self.log("Тип команды: ПРОВЕРКА АУТЕНТИФИКАЦИИ")
                 username = parts[1]
                 super_hash = parts[2]
-                success, message = self.verify_super_hash(username, super_hash)
+                success, message, auth_success = self.verify_super_hash(
+                    username, super_hash
+                )
                 response = f"AUTH_RESULT|{success}|{message}"
                 self.log(f"Результат аутентификации: {success} - {message}")
                 return response
@@ -450,6 +680,38 @@ class AuthServer:
             error_msg = f"Ошибка обработки команды: {e}"
             self.log(f"{error_msg}")
             return f"ERROR|{error_msg}"
+
+    def handle_successful_auth(self, username, client_socket, address):
+        """Обработка действий после успешной аутентификации"""
+        self.log(f"\n=== ОБРАБОТКА УСПЕШНОЙ АУТЕНТИФИКАЦИИ ДЛЯ {username} ===")
+
+        # Добавляем клиента в список авторизованных
+        self.authenticated_clients[username] = {
+            "socket": client_socket,
+            "address": address,
+            "timestamp": datetime.now(),
+        }
+
+        # Генерируем ключи для соединения с client2 (если еще не сгенерированы)
+        if username not in self.connection_keys.client_keys:
+            self.connection_keys.generate_connection_keys(username)
+
+        # Генерируем параметры Диффи-Хеллмана
+        self.log("Генерация параметров Диффи-Хеллмана...")
+        dh_params = self.connection_keys.generate_dh_params(username)
+
+        # Подготавливаем данные для client2
+        dh_data = self.connection_keys.prepare_dh_data_for_client(username, dh_params)
+
+        # Отправляем данные клиенту (дополнительная команда)
+        response = f"DH_DATA|{dh_data['H']}|{dh_data['F']}|{dh_data['public_key_e']}|{dh_data['public_key_n']}"
+        self.log(f"Отправка DH данных клиенту: {response[:100]}...")
+
+        try:
+            client_socket.send(response.encode("utf-8"))
+            self.log("DH данные успешно отправлены клиенту")
+        except Exception as e:
+            self.log(f"Ошибка отправки DH данных: {e}")
 
 
 class AuthServerApp:

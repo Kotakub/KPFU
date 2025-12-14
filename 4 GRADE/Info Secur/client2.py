@@ -4,6 +4,8 @@ import hashlib
 import socket
 import time
 import timeit
+import random
+import math
 
 
 class AuthClient:
@@ -54,6 +56,106 @@ class AuthClient:
     def verify_auth(self, username, super_hash):
         """Проверка аутентификации"""
         command = f"VERIFY_AUTH|{username}|{super_hash}"
+        return self.send_command(command)
+
+    def receive_dh_data(self):
+        """Получение DH данных от сервера"""
+        if not self.connected:
+            return None, None, None, None
+
+        try:
+            # Ждем данные от сервера
+            response = self.client_socket.recv(4096).decode("utf-8")
+            parts = response.split("|")
+
+            if parts[0] == "DH_DATA":
+                H = parts[1]
+                F = parts[2]
+                public_key_e = parts[3]
+                public_key_n = parts[4]
+                return H, F, public_key_e, public_key_n
+            else:
+                return None, None, None, None
+        except Exception as e:
+            return None, None, None, None
+
+    def rsa_decrypt(self, encrypted_str, e, n):
+        """Проверка подписи с помощью RSA (используя открытый ключ для проверки)"""
+        try:
+            encrypted_int = int(encrypted_str)
+
+            decrypted_int = pow(encrypted_int, int(e), int(n))
+
+            # Преобразуем число обратно в байты
+            byte_length = math.ceil(decrypted_int.bit_length() / 8)
+            decrypted_bytes = decrypted_int.to_bytes(byte_length, "big")
+
+            try:
+                return decrypted_bytes.decode()
+            except UnicodeDecodeError:
+                return str(decrypted_int)
+
+        except Exception as e:
+            raise Exception(f"Ошибка RSA проверки подписи: {e}")
+
+    def verify_dh_data(self, H, F, public_key_e, public_key_n):
+        """Проверка DH данных с использованием закрытого ключа пользователя"""
+        try:
+            if not self.user_private_key:
+                raise Exception("Закрытый ключ не установлен")
+
+            decrypted_data = self.rsa_decrypt(F, public_key_e, public_key_n)
+
+            # Вычисляем хеш от расшифрованных данных
+            print(decrypted_data)
+            computed_H = hashlib.sha1(decrypted_data.encode()).hexdigest()
+            # Сравниваем с полученным H
+            if computed_H == H:
+                return True, decrypted_data
+            else:
+                return False, "Хеши не совпадают"
+
+        except Exception as e:
+            return False, f"Ошибка проверки DH данных: {e}"
+
+    def generate_dh_response(self, received_data_str, private_key_d, user_public_key_n):
+        """Генерация ответа для Диффи-Хеллмана"""
+        try:
+            # Разбираем полученные данные: A,g,p
+            parts = received_data_str.split(",")
+            if len(parts) != 3:
+                raise Exception(f"Некорректный формат данных: {received_data_str}")
+
+            A = int(parts[0])
+            g = int(parts[1])
+            p = int(parts[2])
+
+            # Генерируем случайное b
+            b = random.getrandbits(128)
+            b |= 1  # Делаем нечетным
+
+            B = pow(g, b, p)
+
+            K = pow(A, b, p)
+
+            self.shared_key = K
+
+            data_str = f"{B},{g},{p}"
+
+            H2 = hashlib.sha1(data_str.encode()).hexdigest()
+
+            # Используем модуль n пользователя для RSA
+            data_int = int.from_bytes(data_str.encode("utf-8"), "big")
+            F2 = pow(data_int, int(private_key_d), int(user_public_key_n))
+
+            return H2, F2, B, b, K
+
+        except Exception as e:
+            raise Exception(f"Ошибка генерации DH ответа: {e}")
+
+    def send_dh_response(self, H2, F2):
+        """Отправка DH ответа на сервер"""
+        command = f"DH_RESPONSE|{H2}|{F2}"
         return self.send_command(command)
 
 
@@ -289,8 +391,6 @@ class AuthClientApp:
                 self.log_message("\n--- Отправка супер-хеша ---")
                 self.log_message("Отправка супер-хеша на сервер...")
 
-                # time.sleep(6)
-
                 response = self.auth_client.verify_auth(username, super_hash)
                 parts = response.split("|")
 
@@ -306,8 +406,85 @@ class AuthClientApp:
                         self.log_message(
                             f"Сохраненный закрытый ключ: {self.auth_client.user_private_key[:30]}..."
                         )
-                        self.log_message("\n=== АВТОРИЗАЦИЯ УСПЕШНО ЗАВЕРШЕНА ===")
-                        messagebox.showinfo("Успех", "Авторизация прошла успешно!")
+
+                        # ШАГ 5: Получение DH данных от сервера
+                        self.log_message("\n--- ПОЛУЧЕНИЕ DH ДАННЫХ ОТ СЕРВЕРА ---")
+                        self.log_message("Ожидание DH данных...")
+
+                        H, F, public_key_e, public_key_n = (
+                            self.auth_client.receive_dh_data()
+                        )
+                        if (
+                            H is not None
+                            and F is not None
+                            and public_key_e is not None
+                            and public_key_n is not None
+                        ):
+                            self.log_message(f"  Получен H: {H}")
+                            self.log_message(f"  Получен F: {F[:30]}...")
+                            self.log_message(
+                                f"  Получен открытый ключ e: {public_key_e}"
+                            )
+                            self.log_message(
+                                f"  Получен открытый ключ n: {public_key_n[:30]}..."
+                            )
+
+                            # ШАГ 6: Проверка DH данных
+                            self.log_message("\n--- ПРОВЕРКА DH ДАННЫХ ---")
+                            success_verify, result = self.auth_client.verify_dh_data(
+                                H, F, public_key_e, public_key_n
+                            )
+
+                            if success_verify:
+                                self.log_message("  Проверка DH данных успешна")
+                                self.log_message(
+                                    f"  Расшифрованные данные: {result[:50]}..."
+                                )
+
+                                # ШАГ 7: Генерация ответа для DH
+                                self.log_message("\n--- ГЕНЕРАЦИЯ ОТВЕТА ДЛЯ DH ---")
+                                private_key_d = self.auth_client.user_private_key
+
+                                try:
+                                    dh_response = self.auth_client.generate_dh_response(
+                                        result, private_key_d, public_key_n
+                                    )
+
+                                    H2 = dh_response["H2"]
+                                    F2 = dh_response["F2"]
+                                    B = dh_response["B"]
+                                    b = dh_response["b"]
+                                    K = dh_response["K"]
+
+                                    self.log_message(f"  Сгенерированное b: {b}")
+                                    self.log_message(f"  Вычислено B: {B}")
+                                    self.log_message(f"  Общий ключ K: {K}")
+
+                                    # ШАГ 8: Отправка ответа на сервер
+                                    self.log_message(
+                                        "\n--- ОТПРАВКА ОТВЕТА НА СЕРВЕР ---"
+                                    )
+                                    response = self.auth_client.send_dh_response(H2, F2)
+                                    self.log_message(
+                                        f"  Ответ отправлен: {response[:50]}..."
+                                    )
+
+                                    self.log_message("\n=== ОБМЕН КЛЮЧАМИ ЗАВЕРШЕН ===")
+                                    self.log_message(f"Общий секретный ключ: {K}")
+
+                                except Exception as e:
+                                    self.log_message(f"Ошибка генерации DH ответа: {e}")
+                            else:
+                                self.log_message(f"Ошибка проверки DH данных: {result}")
+                        else:
+                            self.log_message("Не удалось получить DH данные от сервера")
+
+                        self.log_message(
+                            "\n=== АВТОРИЗАЦИЯ И ОБМЕН КЛЮЧАМИ УСПЕШНО ЗАВЕРШЕНЫ ==="
+                        )
+                        messagebox.showinfo(
+                            "Успех", "Авторизация и обмен ключами прошли успешно!"
+                        )
                     else:
                         if "Срок действия слова-вызова истек" in message:
                             self.log_message(f"Слово-вызов просрочен: {message}")
