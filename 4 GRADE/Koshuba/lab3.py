@@ -397,9 +397,9 @@ plot_graph(
 )
 
 # ============================================================================
-# ШАГ 6: Алгоритм Ежи-Вильямса с ограничениями
+# ШАГ 6: Алгоритм Ежи-Вильямса с ограничениями (с вычислением потоков)
 # ============================================================================
-log.step("АЛГОРИТМ ЕЖИ-ВИЛЬЯМСА (с ограничениями)")
+log.step("АЛГОРИТМ ЕЖИ-ВИЛЬЯМСА (с ограничениями и потоками)")
 
 log.substep("Параметры ограничений")
 d = 4
@@ -467,95 +467,278 @@ edges = initial_edges.copy()
 replacements_applied = 0
 total_savings = 0
 
+# Структуры для хранения состояния сети
+node_to_center_connection = {
+    i: i for i in range(len(points))
+}  # каждый узел подключен к центру напрямую
+edge_flows = {}  # (u, v) -> поток
+# Инициализируем потоки для начальной конфигурации
+for u, v, w in edges:
+    if v == 0:  # прямое подключение к центру
+        edge_flows[(u, v)] = a[u]
+
+
+# Вспомогательные функции
+def get_node_load_to_center(node):
+    """Получить суммарную нагрузку, которую узел несет к центру"""
+    total = a[node]
+    # Ищем все узлы, которые подключены через этот узел
+    for (u, v), flow in edge_flows.items():
+        if v == node and u != 0:  # u подключен к центру через node
+            total += a[u]
+    return total
+
+
+def get_connection_path(node):
+    """Получить путь подключения узла к центру"""
+    path = [node]
+    current = node
+
+    while current != 0:
+        # Ищем, к кому подключен текущий узел
+        found = False
+        for (u, v), flow in edge_flows.items():
+            if u == current and v != 0 and v not in path:
+                current = v
+                path.append(current)
+                found = True
+                break
+
+        if not found:
+            # Если не нашли соединение между узлами, значит подключен напрямую к центру
+            if any(u == current and v == 0 for u, v, _ in edges):
+                path.append(0)
+                return path
+            else:
+                # Не подключен (не должно происходить)
+                return []
+
+    return path
+
+
+def check_constraint_for_edge(u, v):
+    """Проверить ограничение для ребра (u, v)"""
+    if v == 0:  # прямое подключение к центру
+        return get_node_load_to_center(u) <= d
+    else:  # соединение между узлами
+        # Нагрузка на ребро (u, v) - это нагрузка узла, который подключен через это ребро
+        # Находим, какой узел подключен через это ребро
+        if u in get_connection_path(v):
+            # v подключен через u
+            return a[v] <= d  # только нагрузка v идет по этому ребру
+        else:
+            # u подключен через v
+            return a[u] <= d  # только нагрузка u идет по этому ребру
+
+
 log.info("Последовательно применяем самые выгодные замены, проверяя ограничения:")
 
+# Применяем замены
 for iteration, (t_val, i, j) in enumerate(replacements):
-    # Проверяем ограничение по нагрузке
-    load_sum = a[i] + a[j]
+    # Пропускаем, если один из узлов уже не подключен напрямую к центру
+    i_direct_to_center = any(u == i and v == 0 for u, v, _ in edges)
+    j_direct_to_center = any(u == j and v == 0 for u, v, _ in edges)
 
-    # Проверяем, соединены ли оба узла с центром напрямую
-    i_connected_to_center = any(u == i and v == 0 for u, v, _ in edges)
-    j_connected_to_center = any(u == j and v == 0 for u, v, _ in edges)
+    if not (i_direct_to_center and j_direct_to_center):
+        continue
 
-    if load_sum <= d and i_connected_to_center and j_connected_to_center:
-        # Вычисляем текущую стоимость соединений этих узлов
+    # Проверяем ограничение ПОСЛЕ замены
+    # После замены один из узлов будет подключен через другой
+    # Сначала вычисляем, через какой узел выгоднее подключать
+    if a[i] <= a[j]:
+        # Подключаем i через j, j остается подключенным к центру
+        load_on_j_to_center = get_node_load_to_center(j) + a[i]
+        load_on_edge_ij = a[i]
+
+        # Проверяем все ограничения
+        constraint1 = load_on_j_to_center <= d  # нагрузка на j->0
+        constraint2 = load_on_edge_ij <= d  # нагрузка на i->j
+        all_constraints_ok = constraint1 and constraint2
+        node_to_keep_direct = j
+        node_to_connect_through = i
+    else:
+        # Подключаем j через i, i остается подключенным к центру
+        load_on_i_to_center = get_node_load_to_center(i) + a[j]
+        load_on_edge_ij = a[j]
+
+        # Проверяем все ограничения
+        constraint1 = load_on_i_to_center <= d  # нагрузка на i->0
+        constraint2 = load_on_edge_ij <= d  # нагрузка на j->i
+        all_constraints_ok = constraint1 and constraint2
+        node_to_keep_direct = i
+        node_to_connect_through = j
+
+    if iteration < 10:  # Детально выводим только первые 10 итераций
+        log.info(
+            f"\n   Итерация {iteration+1}: рассматриваем замену для узлов {i} и {j}:"
+        )
+        log.info(f"   Нагрузки: a_{i} = {a[i]:.4f}, a_{j} = {a[j]:.4f}")
+        log.info(
+            f"   Планируется подключить узел {node_to_connect_through} через узел {node_to_keep_direct}"
+        )
+
+        if a[i] <= a[j]:
+            log.info(f"   После замены:")
+            log.info(
+                f"   - Нагрузка на ребро ({i}, {j}): {a[i]:.4f} {'✓' if a[i] <= d else '✗'}"
+            )
+            log.info(
+                f"   - Нагрузка на ребро ({j}, 0): {get_node_load_to_center(j) + a[i]:.4f} {'✓' if get_node_load_to_center(j) + a[i] <= d else '✗'}"
+            )
+        else:
+            log.info(f"   После замены:")
+            log.info(
+                f"   - Нагрузка на ребро ({i}, {j}): {a[j]:.4f} {'✓' if a[j] <= d else '✗'}"
+            )
+            log.info(
+                f"   - Нагрузка на ребро ({i}, 0): {get_node_load_to_center(i) + a[j]:.4f} {'✓' if get_node_load_to_center(i) + a[j] <= d else '✗'}"
+            )
+    # ============ ДОБАВЬТЕ ЭТОТ КОД ============
+
+    def recompute_all_flows(edges, a, points):
+        """Пересчитать все потоки в сети - КОРРЕКТНАЯ ВЕРСИЯ"""
+        edge_flows = {}
+
+        # Строим граф
+        n = len(points)
+        graph = {i: [] for i in range(n)}
+        for u, v, w in edges:
+            graph[u].append((v, w))
+            graph[v].append((u, w))
+
+        # Определяем дерево с корнем в центре (0)
+        parent = {0: None}  # центр не имеет родителя
+
+        # BFS для построения дерева от центра
+        visited = [False] * n
+        queue = [0]
+        visited[0] = True
+
+        while queue:
+            node = queue.pop(0)
+            for neighbor, w in graph[node]:
+                if not visited[neighbor]:
+                    visited[neighbor] = True
+                    parent[neighbor] = node
+                    queue.append(neighbor)
+
+        # Вычисляем потоки снизу вверх
+        # Сначала собираем все узлы кроме центра
+        all_nodes_except_center = list(range(1, n))
+
+        # Сортируем узлы по удаленности от центра (сначала самые дальние)
+        # Создаем функцию для вычисления глубины
+        def get_depth(node):
+            depth = 0
+            current = node
+            while current != 0 and current in parent:
+                depth += 1
+                current = parent[current]
+            return depth
+
+        # Сортируем узлы по глубине (от большей к меньшей)
+        nodes_by_depth = sorted(all_nodes_except_center, key=lambda x: -get_depth(x))
+
+        # Инициализируем потоки для каждого узла
+        subtree_flows = {i: a[i] for i in range(n)}
+
+        # Проходим узлы от листьев к корню
+        for node in nodes_by_depth:
+            if node in parent:
+                p = parent[node]
+                if p is not None:
+                    # Поток от узла к родителю равен суммарной нагрузке поддерева узла
+                    edge_flows[(node, p)] = subtree_flows[node]
+                    # Добавляем поток узла к потоку родителя
+                    subtree_flows[p] += subtree_flows[node]
+
+        return edge_flows
+
+        # ============ КОНЕЦ ДОБАВЛЕННОГО КОДА ============
+
+    if all_constraints_ok:
+        # Вычисляем экономию
         current_cost_i = next(w for u, v, w in edges if u == i and v == 0)
         current_cost_j = next(w for u, v, w in edges if u == j and v == 0)
         current_total = current_cost_i + current_cost_j
 
-        # Вычисляем новую стоимость
         new_cost_ij = C[i, j]
-        # Решаем, какой узел оставить соединенным с центром
-        if a[i] <= a[j]:
-            new_cost_j0 = C[j, 0]
-            new_total = new_cost_ij + new_cost_j0
-            node_to_center = j
-            node_removed_from_center = i
-        else:
-            new_cost_i0 = C[i, 0]
-            new_total = new_cost_ij + new_cost_i0
-            node_to_center = i
-            node_removed_from_center = j
+        new_cost_to_center = C[node_to_keep_direct, 0]
+        new_total = new_cost_ij + new_cost_to_center
 
         savings = current_total - new_total
 
-        if iteration < 100:  # Детально выводим только первые 5 итераций
-            log.info(
-                f"\n   Итерация {iteration+1}: рассматриваем замену для узлов {i} и {j}:"
-            )
-            log.info(f"   Текущая конфигурация:")
-            log.info(f"     Ребро ({i}, 0): стоимость = {current_cost_i:6.2f}")
-            log.info(f"     Ребро ({j}, 0): стоимость = {current_cost_j:6.2f}")
-            log.info(f"     Общая стоимость: {current_total:6.2f}")
-            log.info(f"   Новая конфигурация:")
-            log.info(f"     Ребро ({i}, {j}): стоимость = {new_cost_ij:6.2f}")
-            log.info(
-                f"     Ребро ({node_to_center}, 0): стоимость = {C[node_to_center, 0]:6.2f}"
-            )
-            log.info(f"     Общая стоимость: {new_total:6.2f}")
-            log.info(f"   Экономия: {savings:6.2f}")
-            log.info(
-                f"   Нагрузки: a_{i} = {a[i]:.4f}, a_{j} = {a[j]:.4f}, сумма = {load_sum:.4f} {'✓' if load_sum <= d else '✗'}"
-            )
+        # Сохраняем старую конфигурацию ДО изменений
+        old_edges = edges.copy()
+        old_flows = edge_flows.copy()
 
-        if load_sum <= d:
-            # Удаляем старые связи
-            edges = [
-                edge
-                for edge in edges
-                if not (
-                    (edge[0] == i and edge[1] == 0) or (edge[0] == j and edge[1] == 0)
+        # Удаляем старые связи
+        edges = [
+            edge
+            for edge in edges
+            if not ((edge[0] == i and edge[1] == 0) or (edge[0] == j and edge[1] == 0))
+        ]
+
+        # Добавляем новые связи
+        edges.append((i, j, C[i, j]))
+        edges.append((node_to_keep_direct, 0, C[node_to_keep_direct, 0]))
+
+        # Обновляем потоки с помощью правильной функции
+        edge_flows = recompute_all_flows(edges, a, points)
+
+        # ПРОВЕРЯЕМ ВСЕ ОГРАНИЧЕНИЯ ПОСЛЕ ИЗМЕНЕНИЙ
+        all_constraints_still_ok = True
+        for (u, v), flow in edge_flows.items():
+            if flow > d + 1e-10:
+                all_constraints_still_ok = False
+                log.warning(
+                    f"   Нарушение после замены: ребро ({u}, {v}), поток = {flow:.4f} > {d}"
                 )
-            ]
+                break
 
-            # Добавляем новые связи
-            edges.append((i, j, C[i, j]))
-            edges.append((node_to_center, 0, C[node_to_center, 0]))
-
+        if all_constraints_still_ok:
+            # Замена успешна
             replacements_applied += 1
             total_savings += savings
 
-            if iteration < 100:  # Детально выводим только первые 5 применений
+            if iteration < 10:
                 log.result(f"   Применена замена #{replacements_applied}:")
                 log.result(f"     Удалены рёбра ({i}, 0) и ({j}, 0)")
                 log.result(f"     Добавлено ребро ({i}, {j})")
-                log.result(f"     Добавлено ребро ({node_to_center}, 0)")
+                log.result(f"     Добавлено ребро ({node_to_keep_direct}, 0)")
                 log.result(f"     Экономия на этой итерации: {savings:.2f}")
         else:
-            if iteration < 100:
+            # Откатываем изменения
+            edges = old_edges
+            edge_flows = old_flows
+            if iteration < 10:
                 log.warning(
-                    f"   Замена не применена: сумма нагрузок {load_sum:.4f} > d = {d}"
+                    f"   Замена отменена: нарушение ограничений после пересчета потоков"
                 )
-    else:
-        if iteration < 100 and not (i_connected_to_center and j_connected_to_center):
-            log.warning(f"   Узлы {i} и {j} не оба соединены с центром напрямую")
+
 
 log.info(f"\n   ... (пропущены детали остальных итераций) ...")
 log.info(f"   Всего рассмотрено {len(replacements)} возможных замен")
 
-log.substep("5. Итоговая конфигурация")
+log.substep("5. Итоговая конфигурация с потоками")
 edges_with_constraints = edges
 total_cost_constraints = sum(w for _, _, w in edges_with_constraints)
+
+# ПЕРЕСЧИТЫВАЕМ ПОТОКИ ЕЩЕ РАЗ ДЛЯ УВЕРЕННОСТИ
+edge_flows = recompute_all_flows(edges_with_constraints, a, points)
+
+# ПРОВЕРЯЕМ ВСЕ ОГРАНИЧЕНИЯ
+all_constraints_satisfied = True
+for (u, v), flow in edge_flows.items():
+    if flow > d + 1e-10:
+        log.warning(
+            f"   Нарушение ограничения: ребро ({u}, {v}) поток = {flow:.4f} > {d}"
+        )
+        all_constraints_satisfied = False
+
+if not all_constraints_satisfied:
+    log.warning("   ВНИМАНИЕ: Итоговая конфигурация нарушает ограничения!")
+    log.warning("   Рассмотрите увеличение параметра d или изменение алгоритма")
 
 log.result(f"Применено замен: {replacements_applied}")
 log.result(f"Общая экономия: {total_savings:.2f}")
@@ -565,37 +748,205 @@ log.result(
     f"Экономия относительно начальной: {initial_cost - total_cost_constraints:.2f}"
 )
 
-log.info("\nИтоговые рёбра сети:")
+log.info("\nИтоговые рёбра сети с потоками:")
 direct_connections = [(u, v, w) for u, v, w in edges_with_constraints if v == 0]
 peripheral_connections = [(u, v, w) for u, v, w in edges_with_constraints if v != 0]
 
 log.info(f"Прямые подключения к центру ({len(direct_connections)} шт.):")
 for idx, (u, v, w) in enumerate(direct_connections):
+    flow = edge_flows.get((u, v), 0)
     log.info(
-        f"   {idx+1:2d}. Ребро ({u}, {v}): стоимость = {w:6.2f}, нагрузка = {a[u]:.4f}"
+        f"   {idx+1:2d}. Ребро ({u}, {v}): стоимость = {w:6.2f}, поток = {flow:6.4f}, нагрузка узла = {a[u]:.4f}"
     )
 
 log.info(
     f"\nСоединения между периферийными узлами ({len(peripheral_connections)} шт.):"
 )
 for idx, (u, v, w) in enumerate(peripheral_connections):
-    log.info(f"   {idx+1:2d}. Ребро ({u}, {v}): стоимость = {w:6.2f}")
+    flow = edge_flows.get((u, v), 0)
+    log.info(
+        f"   {idx+1:2d}. Ребро ({u}, {v}): стоимость = {w:6.2f}, поток = {flow:6.4f}"
+    )
     log.info(f"       Нагрузка узла {u}: {a[u]:.4f}")
     log.info(f"       Нагрузка узла {v}: {a[v]:.4f}")
-    log.info(
-        f"       Сумма нагрузок: {a[u] + a[v]:.4f} {'✓' if a[u] + a[v] <= d else '✗'}"
+
+# ============================================================================
+# ШАГ 7: Визуализация сети с ограничениями (с отображением потоков)
+# ============================================================================
+log.step("ВИЗУАЛИЗАЦИЯ СЕТИ С ОГРАНИЧЕНИЯМИ И ПОТОКАМИ")
+
+
+def plot_graph_with_flows(points, edges, edge_flows, title, filename=None):
+    fig, ax = plt.subplots(figsize=(14, 12))
+
+    # Рисуем круг радиуса R
+    circle = plt.Circle(
+        (0, 0), R, color="gray", fill=False, linestyle="--", alpha=0.3, linewidth=2
+    )
+    ax.add_artist(circle)
+
+    # Рисуем сетку по целым координатам
+    ax.set_xticks(range(-R, R + 1, 2))
+    ax.set_yticks(range(-R, R + 1, 2))
+    ax.grid(True, alpha=0.2, linestyle="-", linewidth=0.5)
+
+    # Рисуем точки
+    x_coords = [p[0] for p in points]
+    y_coords = [p[1] for p in points]
+
+    # Центральный узел другим цветом
+    ax.scatter(
+        x_coords[0],
+        y_coords[0],
+        c="red",
+        s=400,
+        label="Центральный узел (0)",
+        zorder=10,
+        edgecolors="black",
+        linewidth=2,
+    )
+    ax.scatter(
+        x_coords[1:],
+        y_coords[1:],
+        c="blue",
+        s=200,
+        label="Периферийные узлы",
+        zorder=10,
+        edgecolors="black",
+        linewidth=1,
     )
 
-# ============================================================================
-# ШАГ 7: Визуализация сети с ограничениями
-# ============================================================================
-log.step("ВИЗУАЛИЗАЦИЯ СЕТИ С ОГРАНИЧЕНИЯМИ")
+    # Рисуем ребра с разной толщиной в зависимости от потока
+    for u, v, w in edges:
+        # Определяем толщину линии в зависимости от потока
+        flow = edge_flows.get((u, v), 0) or edge_flows.get((v, u), 0)
+        linewidth = 2 + flow * 3  # Толщина пропорциональна потоку
 
-log.info("Строим визуализацию сети с ограничениями...")
-plot_graph(
+        # Цвет в зависимости от типа ребра
+        if v == 0:
+            color = "red"  # Прямые подключения к центру
+        else:
+            color = "blue"  # Соединения между узлами
+
+        ax.plot(
+            [points[u][0], points[v][0]],
+            [points[u][1], points[v][1]],
+            color=color,
+            linewidth=linewidth,
+            alpha=0.7,
+            zorder=5,
+        )
+
+        # Подписываем стоимость ребра и поток
+        mid_x = (points[u][0] + points[v][0]) / 2
+        mid_y = (points[u][1] + points[v][1]) / 2
+
+        # Смещаем подпись немного от центра ребра для читаемости
+        dx = points[v][0] - points[u][0]
+        dy = points[v][1] - points[u][1]
+        length = math.sqrt(dx**2 + dy**2)
+        if length > 0:
+            offset_x = -dy * 0.1
+            offset_y = dx * 0.1
+        else:
+            offset_x, offset_y = 0, 0
+
+        # Информация о ребре: стоимость и поток
+        edge_info = f"w={w:.1f}\nf={flow}"
+        ax.text(
+            mid_x + offset_x,
+            mid_y + offset_y,
+            edge_info,
+            fontsize=9,
+            bbox=dict(
+                boxstyle="round,pad=0.3",
+                facecolor="yellow",
+                alpha=0.9,
+                edgecolor="gray",
+            ),
+            zorder=15,
+            ha="center",
+            va="center",
+        )
+
+    # Добавляем подписи к узлам с нагрузками
+    for i, (x, y) in enumerate(points):
+        if i == 0:
+            label = f"{i}"
+            color = "red"
+        else:
+            label = f"{i}\na={a[i]:.2f}"
+            color = "blue"
+
+        # Смещаем подпись от точки
+        offset = 0.8
+        ax.text(
+            x,
+            y + offset,
+            label,
+            fontsize=11,
+            ha="center",
+            va="center",
+            bbox=dict(
+                boxstyle="round,pad=0.4", facecolor="white", alpha=0.95, edgecolor=color
+            ),
+            color=color,
+            fontweight="bold",
+            zorder=20,
+        )
+
+    ax.set_xlabel("Координата X", fontsize=14)
+    ax.set_ylabel("Координата Y", fontsize=14)
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=20)
+    ax.set_aspect("equal")
+
+    # Создаем кастомную легенду для потоков
+    from matplotlib.lines import Line2D
+
+    legend_elements = [
+        Line2D([0], [0], color="red", lw=3, label="Прямое подключение к центру"),
+        Line2D([0], [0], color="blue", lw=3, label="Соединение между узлами"),
+        Line2D([0], [0], color="black", lw=1, label="Толщина линии ~ потоку"),
+        Line2D(
+            [0],
+            [0],
+            marker="o",
+            color="w",
+            label="Центральный узел",
+            markerfacecolor="red",
+            markersize=10,
+        ),
+        Line2D(
+            [0],
+            [0],
+            marker="o",
+            color="w",
+            label="Периферийный узел",
+            markerfacecolor="blue",
+            markersize=10,
+        ),
+    ]
+    ax.legend(handles=legend_elements, fontsize=10, loc="upper right")
+
+    # Устанавливаем границы
+    margin = 1
+    ax.set_xlim(-R - margin, R + margin)
+    ax.set_ylim(-R - margin, R + margin)
+
+    plt.tight_layout()
+
+    if filename:
+        plt.savefig(filename, dpi=150, bbox_inches="tight")
+
+    plt.show()
+
+
+log.info("Строим визуализацию с потоками...")
+plot_graph_with_flows(
     points,
     edges_with_constraints,
-    f"Сеть с ограничениями (алгоритм Ежи-Вильямса)\nОграничение d = {d}",
+    edge_flows,
+    f"Сеть с ограничениями и потоками\nОграничение d = {d}, толщина линии ~ потоку",
 )
 
 # ============================================================================
@@ -657,9 +1008,7 @@ if cost_difference > 0:
     log.result(f"Сеть с ограничениями дороже на {relative_difference:.2f}%")
     log.info("Возможные причины:")
     log.info(
-        "1. Ограничение d={} запрещает объединять узлы с суммарной нагрузкой > {}".format(
-            d, d
-        )
+        f"1. Ограничение d={d} запрещает объединять узлы с суммарной нагрузкой > {d}"
     )
     log.info("2. Некоторые выгодные замены не могут быть применены из-за ограничений")
     log.info("3. Приходится использовать более длинные прямые подключения к центру")
@@ -674,22 +1023,15 @@ log.substep("Проверка выполнения ограничений")
 all_constraints_satisfied = True
 violations = []
 
-for u, v, _ in edges_with_constraints:
-    if v == 0:  # прямое подключение к центру
-        if a[u] > d:
-            violations.append(
-                f"Узел {u} подключен к центру с нагрузкой {a[u]:.4f} > d = {d}"
-            )
-            all_constraints_satisfied = False
-    else:  # соединение между узлами
-        if a[u] + a[v] > d:
-            violations.append(
-                f"Сумма нагрузок узлов {u} и {v} = {a[u] + a[v]:.4f} > d = {d}"
-            )
-            all_constraints_satisfied = False
+# Проверяем все ребра
+for u, v, w in edges_with_constraints:
+    flow = edge_flows.get((u, v), 0) or edge_flows.get((v, u), 0)
+    if flow > d + 1e-10:  # небольшой допуск для погрешности вычислений
+        violations.append(f"Ребро ({u}, {v}): поток {flow:.4f} > d = {d}")
+        all_constraints_satisfied = False
 
 if all_constraints_satisfied:
-    log.result("✓ Все ограничения выполнены!")
+    log.result("✓ Все ограничения выполнены! (все потоки ≤ d)")
 else:
     log.warning("✗ Обнаружены нарушения ограничений:")
     for violation in violations:
@@ -716,7 +1058,7 @@ log.step("ДЕТАЛЬНЫЙ АНАЛИЗ НАГРУЗОК И СОЕДИНЕНИ
 log.substep("Статистика нагрузок и соединений")
 print("\n   " + "=" * 100)
 print(
-    f"   {'УЗЕЛ':<6} {'КООРДИНАТЫ':<12} {'НАГРУЗКА':<10} {'СОЕДИНЕНИЯ':<25} {'СТАТУС ОГРАНИЧЕНИЙ':<30}"
+    f"   {'УЗЕЛ':<6} {'КООРДИНАТЫ':<12} {'НАГРУЗКА':<10} {'СОЕДИНЕНИЯ':<25} {'ПОТОК':<10} {'СТАТУС':<20}"
 )
 print("   " + "-" * 100)
 
@@ -725,8 +1067,11 @@ for i in range(len(points)):
         coords = f"({points[i][0]}, {points[i][1]})"
         load = "Центр"
         connections = "Все"
-        status = "Нет ограничений"
-        print(f"   {i:<6} {coords:<12} {load:<10} {connections:<25} {status:<30}")
+        flow = "-"
+        status = "✓"
+        print(
+            f"   {i:<6} {coords:<12} {load:<10} {connections:<25} {flow:<10} {status:<20}"
+        )
     else:
         coords = f"({points[i][0]}, {points[i][1]})"
         load = f"{a[i]:.4f}"
@@ -744,37 +1089,24 @@ for i in range(len(points)):
 
         connections = ", ".join(node_connections) if node_connections else "Нет"
 
+        # Находим поток от узла
+        flow = "0.0"
+        for (u, v), f in edge_flows.items():
+            if u == i:
+                flow = f"{f:.4f}"
+                break
+
         # Проверяем ограничения
-        if any(v == 0 for u, v, _ in edges_with_constraints if u == i):
-            # Прямое подключение к центру
-            if a[i] <= d:
-                status = f"✓ Нагрузка {a[i]:.4f} ≤ d"
-            else:
-                status = f"✗ Нагрузка {a[i]:.4f} > d"
-        elif node_connections:
-            # Косвенное подключение
-            # Находим партнера по соединению
-            partner = None
-            for u, v, _ in edges_with_constraints:
-                if u == i and v != 0:
-                    partner = v
-                    break
-                elif v == i and u != 0:
-                    partner = u
+        status = "✓"
+        for (u, v), f in edge_flows.items():
+            if u == i or v == i:
+                if f > d + 1e-10:
+                    status = f"✗ {f:.4f} > {d}"
                     break
 
-            if partner is not None:
-                total_load = a[i] + a[partner]
-                if total_load <= d:
-                    status = f"✓ Сумма с узлом {partner}: {total_load:.4f} ≤ d"
-                else:
-                    status = f"✗ Сумма с узлом {partner}: {total_load:.4f} > d"
-            else:
-                status = "Не определено"
-        else:
-            status = "Не подключен"
-
-        print(f"   {i:<6} {coords:<12} {load:<10} {connections:<25} {status:<30}")
+        print(
+            f"   {i:<6} {coords:<12} {load:<10} {connections:<25} {flow:<10} {status:<20}"
+        )
 
 print("   " + "=" * 100)
 
